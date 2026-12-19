@@ -290,6 +290,7 @@ function initShowcase() {
   const lbImg = document.getElementById("lbImg");
   const lbCaption = document.getElementById("lbCaption");
   let currentIdx = 0;
+  let swapTimer = null;
 
   function selectTab(index) {
     if (!tabs.length) return;
@@ -300,11 +301,12 @@ function initShowcase() {
       tab.classList.toggle("active", on);
       tab.setAttribute("aria-selected", on ? "true" : "false");
     }
+    clearTimeout(swapTimer);
     stageImg.classList.add("swapping");
     stageImg.src = activeTab.dataset.img;
     stageImg.alt = activeTab.dataset.caption;
     stageCaption.textContent = activeTab.dataset.caption;
-    setTimeout(() => stageImg.classList.remove("swapping"), 180);
+    swapTimer = setTimeout(() => stageImg.classList.remove("swapping"), 180);
   }
 
   for (const [idx, tab] of tabs.entries()) {
