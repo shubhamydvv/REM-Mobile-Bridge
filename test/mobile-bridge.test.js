@@ -304,6 +304,7 @@ test("createBridgeServer serves PWA, protects endpoints, pairs with PIN/QR, and 
     try {
       const quickSpec = resolveTunnelSpec({
         cloudflaredDir: cfDir,
+        userData: cfDir,
         port: 3847,
       });
       assert.equal(quickSpec.mode, "quick");

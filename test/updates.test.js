@@ -89,7 +89,7 @@ function fixture(answers, overrides = {}) {
     request: async (url) => {
       assert.match(
         url,
-        /^https:\/\/api.github.com\/repos\/saadkamal\/opensky\/releases\?/,
+        /^https:\/\/api.github.com\/repos\/shubhamydvv\/REM-Mobile-Bridge\/releases\?/,
       );
       return Response.json([mac]);
     },
@@ -115,7 +115,7 @@ test("download and restart are separate user choices", async () => {
   assert.equal(engine.autoDownload, false);
   assert.ok(
     events.includes(
-      "https://github.com/saadkamal/opensky/releases/download/v0.10.1/",
+      "https://github.com/shubhamydvv/REM-Mobile-Bridge/releases/download/v0.10.1/",
     ),
   );
   assert.ok(!events.includes("install"));
@@ -167,7 +167,7 @@ test("a source build only opens the official release page", async () => {
   await client.check();
   assert.equal(
     target,
-    "https://github.com/saadkamal/opensky/releases/tag/v0.10.1",
+    "https://github.com/shubhamydvv/REM-Mobile-Bridge/releases/tag/v0.10.1",
   );
   assert.deepEqual(events, ["View release"]);
 });

@@ -1,5 +1,5 @@
 const { translate } = require("./i18n");
-const repository = "saadkamal/opensky";
+const repository = "shubhamydvv/REM-Mobile-Bridge";
 const github = "https://github.com/" + repository + "/releases";
 const catalog =
   "https://api.github.com/repos/" + repository + "/releases?per_page=30";

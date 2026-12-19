@@ -1,10 +1,10 @@
 {
-  "name": "opensky",
+  "name": "rem-mobile-bridge",
   "productName": "REM",
   "version": "0.7.0",
   "private": true,
-  "description": "REM — Anime-themed AI desktop agent by voice or text",
-  "author": "Saad Kamal and Opensky contributors",
+  "description": "Voice-first AI desktop assistant with a permanent Cloudflare Workers mobile bridge, encrypted QR/PIN pairing, live screen peek, and remote laptop control.",
+  "author": "shubhamydvv (based on OpenSky by Saad Kamal and contributors)",
   "main": "app/main.js",
   "scripts": {
     "start": "node scripts/start.js",
@@ -38,7 +38,7 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
+      "url": "https://github.com/shubhamydvv/REM-Mobile-Bridge/releases/latest/download/",
       "publisherName": [
         "Monstar Lab Pte Ltd"
       ]
@@ -55,7 +55,7 @@
         "\\.(pak|bin|dat|car|asar|icns)$"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Opensky listens while voice control is active."
+        "NSMicrophoneUsageDescription": "REM listens while voice control is active."
       },
       "files": [
         "app/**",
@@ -135,11 +135,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/saadkamal/opensky.git"
+    "url": "git+https://github.com/shubhamydvv/REM-Mobile-Bridge.git"
   },
-  "homepage": "https://github.com/saadkamal/opensky",
+  "homepage": "https://github.com/shubhamydvv/REM-Mobile-Bridge",
   "bugs": {
-    "url": "https://github.com/saadkamal/opensky/issues"
+    "url": "https://github.com/shubhamydvv/REM-Mobile-Bridge/issues"
   },
   "engines": {
     "node": ">=22.13.0"
