@@ -1,78 +1,151 @@
 <p align="center">
-  <img src="assets/icon.png" width="96" alt="REM Mobile Bridge">
+  <img src="brand/hero-banner.png" width="100%" alt="REM Mobile Bridge — Your desktop, unchained. One voice. One permanent link.">
 </p>
 
-<h1 align="center">REM Mobile Bridge</h1>
+<h3 align="center">Your desktop, unchained. One voice. One permanent link.</h3>
 
 <p align="center">
-  Voice-first AI desktop assistant with a permanent Cloudflare Workers mobile bridge, encrypted QR &amp; PIN pairing, live screen peek, and remote laptop control from anywhere.
+  <img src="https://img.shields.io/badge/version-0.7.0-38bdf8?style=flat-square&labelColor=0b0f1b" alt="Version 0.7.0">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-818cf8?style=flat-square&labelColor=0b0f1b" alt="Platform Windows">
+  <img src="https://img.shields.io/badge/relay-Cloudflare%20Workers%20%2B%20KV-f97316?style=flat-square&labelColor=0b0f1b" alt="Cloudflare Workers">
+  <img src="https://img.shields.io/badge/auth-HMAC%20%2B%20PIN%20%2F%20QR-fb7185?style=flat-square&labelColor=0b0f1b" alt="Security">
+  <img src="https://img.shields.io/badge/tests-437%20passing-22c55e?style=flat-square&labelColor=0b0f1b" alt="Tests Passing">
+  <img src="https://img.shields.io/badge/license-MIT-94a3b8?style=flat-square&labelColor=0b0f1b" alt="MIT License">
+</p>
+
+<p align="center">
+  <a href="#desktop-experience">Desktop</a> ·
+  <a href="#mobile-companion">Mobile PWA</a> ·
+  <a href="#adaptive-personas">Personas</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#security-by-design">Security</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#credits--license">Credits</a>
 </p>
 
 ---
 
-## What Was Built
-
-**REM Mobile Bridge** extends the MIT-licensed desktop assistant foundation into a personalized, themeable voice desktop agent paired with an installable mobile companion app that works across any network (Wi-Fi or mobile data) on one permanent HTTPS URL—no custom domain purchase required.
-
-### Desktop Agent (`REM`)
-- **Dynamic Character Themes & Monochrome Mode:** Switch by voice, text, or Settings between `Itachi (Ita)`, `Naruto (Naru)`, `Sasuke (Sasu)`, `Hinata (Hina)`, `Kakashi (Kaka)`, `Sakura (Saku)`, and a minimal black-and-white `REM` mode, with live brightness, saturation, contrast, and accent controls.
-- **Voice Precision & Stability:** Tuned acoustic/VAD routing, `REM`/`RAM` alias recognition, natural app launching, Gemini Live session resumption, Windows DPI-aligned pointing, and crash/error recovery logging.
-- **Dynamic Windows App Discovery:** Discovers and launches installed Windows apps safely without hardcoding paths.
-- **Anti-Gravity Overlay Plugin (`app/plugins/anti-gravity/`):** Modular physics overlay with automatic idle sleep (`0%` idle cost) and voice triggers (`antigravity on` / `pulse` / `invert` / `off`).
-- **Stay-On Session & Full Media Keys:** Keeps REM active across commands with native Windows media key controls (`Play/Pause`, `Next/Prev`, `Vol +/-`, `Mute`).
-
-### Mobile Companion (`app/mobile/`) & Permanent Bridge
-- **Installable PWA (`REM Mobile`):** Add to your Android or iPhone Home Screen directly from the browser—no APK or App Store build required.
-- **Always-On Background Bridge Daemon (`app/bridge-daemon.js`):** Runs independently on port `3847` (auto-starts silently on Windows login via `%APPDATA%\REM\start-bridge.vbs`) so closing REM leaves the bridge standing by for remote **Turn ON REM**.
-- **Remote Controls:** Turn ON/OFF REM, Show/Hide the desktop bar, send typed or voice-dictated commands, toggle the laptop mic, stop running tasks, search/open YouTube, control media/volume, switch themes, and refresh a live **Laptop Screen Peek**.
-- **Real-Time Updates:** Streams desktop status and replies over authenticated WebSocket (`/ws`) with an automatic HTTP status polling fallback.
-- **Permanent Zero-Domain URL (`worker/rem-relay.js`):** A free Cloudflare Worker + Workers KV relay keeps one fixed `https://<worker>.<subdomain>.workers.dev` URL forever. On every laptop reboot or quick-tunnel rotation, the bridge daemon silently pushes the new `*.trycloudflare.com` backend URL to KV using a shared secret (`REM_REGISTER_SECRET`). Also detects **Named Cloudflare Tunnels** (`~/.cloudflared/rem-tunnel.json`) and **Tailscale / Tailscale Funnel** automatically.
-
-### Security Model
-- **HMAC-SHA256 Sessions:** Every `/api/*` route and `/ws` socket requires a signed session cookie (`HttpOnly; SameSite=Strict; Secure` over HTTPS) or Bearer token issued by `POST /api/pair`.
-- **Pairing & Brute-Force Protection:** Supports 6-digit PINs and zero-dependency ISO/IEC 18004 QR SVG codes (`app/bridge-qr.js`) using URL fragments (`/#pair=...`) so pair tokens are not sent in HTTP request logs. Custom PINs reject trivial sequences (`000000`, `111111`, `123456`, etc.). Rate-limited to 5 invalid attempts per 5 minutes.
-- **Loopback-Only Control Channel:** Desktop RPCs and credential rotation (`/internal/*`) strictly require `127.0.0.1`/`::1` and the `x-rem-internal` secret.
-- **No Secrets in Source:** Runtime credentials (`bridge.json`, `worker-relay.json`, `preferences.json`) live strictly in `%APPDATA%\REM\`.
+**REM Mobile Bridge** is a voice-first AI desktop ecosystem built for people who want their workstation within reach—from across the room or across the world. Speak naturally to a floating, persona-driven command bar on your laptop, or pull out your phone and command it over one **permanent HTTPS URL** with zero custom domain cost and no APK required.
 
 ---
 
-## Architecture
+<a id="desktop-experience"></a>
 
-```mermaid
-flowchart LR
-  Phone["REM Mobile (PWA)\nAndroid / iPhone"] -->|"HTTPS / WSS (PIN or QR)"| Worker["Cloudflare Worker Relay\nrem-relay.js + KV"]
-  Worker -->|"Active Quick Tunnel"| CF["cloudflared (--protocol http2)"]
-  CF -->|"localhost:3847"| Daemon["Background Bridge Daemon\napp/bridge-daemon.js"]
-  Daemon -->|"Loopback /internal WS"| REM["REM Desktop App\nElectron (app/main.js)"]
-  Daemon -.->|"Signed POST /_rem/register"| Worker
-```
+## Desktop Experience & Pairing Deck
+
+<p align="center">
+  <img src="brand/desktop-showcase.png" width="100%" alt="REM Desktop Command Bar and Mobile Companion Pairing Deck">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🎙 Precision Voice &amp; Stay-On Flow</h4>
+      Tuned acoustic thresholds, <code>REM</code>/<code>RAM</code> alias recognition, natural app launching, Gemini Live session resumption, and DPI-aligned Windows pointing keep interactions fast and resilient across commands.
+    </td>
+    <td width="50%" valign="top">
+      <h4>⚡ Zero-Overhead Anti-Gravity Overlay</h4>
+      Modular physics plugin (<code>app/plugins/anti-gravity/</code>) responding to <code>antigravity on</code>, <code>pulse</code>, <code>invert</code>, and <code>off</code>—automatically sleeping at <b>0% CPU</b> when idle.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>📱 Instant QR &amp; Custom PIN Pairing</h4>
+      Zero-dependency ISO/IEC 18004 QR SVG generator (<code>app/bridge-qr.js</code>) built right into <b>Settings → Options</b>. Copy your permanent pair link, rotate keys, or set a custom 6-digit PIN in one click.
+    </td>
+    <td width="50%" valign="top">
+      <h4>🪟 Dynamic Windows Integration</h4>
+      Discovers installed Windows apps dynamically, drives native media keys (Play/Pause, Track, Volume, Mute), and launches the background bridge daemon silently at login.
+    </td>
+  </tr>
+</table>
 
 ---
+
+<a id="mobile-companion"></a>
+
+## Mobile Companion (`REM Mobile` PWA)
+
+<p align="center">
+  <img src="brand/mobile-showcase.png" width="100%" alt="REM Mobile installable PWA showcase on Android and iPhone">
+</p>
+
+Open your permanent link once on **Chrome (Android)** or **Safari (iPhone)** and tap **Add to Home Screen**. REM Mobile installs full-screen without an app store and stays linked through an always-on background daemon:
+
+- **Power & Bar Control:** Wake **REM** from standby (`Turn ON REM`), shut it down cleanly (`Turn OFF REM`), or show/hide the floating desktop bar.
+- **Voice & Commands:** Send typed commands, dictate directly from your phone mic, toggle the laptop mic, or abort active tasks instantaneously.
+- **YouTube & Media Remote:** Launch or search YouTube remotely and control system playback and volume across any focused app.
+- **Live Screen Peek & Themes:** Refresh a live snapshot of your desktop remotely and switch visual personas in real time over WebSocket (`/ws`) with an automatic HTTP polling fallback.
+
+---
+
+<a id="adaptive-personas"></a>
+
+## Adaptive Personas
+
+<p align="center">
+  <img src="brand/themes-showcase.png" width="100%" alt="Adaptive character themes showcasing real bundled REM artwork">
+</p>
+
+Switch instantly by voice (`"switch to itachi"`, `"naruto mode"`, `"normal theme"`), text, desktop Settings, or your phone. Each persona updates the bar artwork, glow accent, tray label, and identity—backed by live brightness, saturation, contrast, and custom accent sliders.
+
+---
+
+<a id="architecture"></a>
+
+## Architecture · One Permanent Link
+
+<p align="center">
+  <img src="brand/architecture.png" width="100%" alt="REM Mobile Bridge permanent Cloudflare Workers relay architecture">
+</p>
+
+Free quick tunnels normally randomize their URL on every laptop reboot. **REM Mobile Bridge** eliminates that friction using a lightweight **Cloudflare Worker + Workers KV** relay (`worker/rem-relay.js`):
+
+1. Your phone and Home-Screen PWA always connect to the same `https://<worker>.<subdomain>.workers.dev` origin—keeping sessions and cookies intact forever.
+2. When your laptop reboots, `app/bridge-daemon.js` spins up a fresh `cloudflared` (`--protocol http2`) tunnel and signs a `POST /_rem/register` update to Workers KV.
+3. Also auto-detects **Named Cloudflare Tunnels** (`~/.cloudflared/rem-tunnel.json`) and **Tailscale / Tailscale Funnel** whenever available.
+
+---
+
+<a id="security-by-design"></a>
+
+## Security by Design
+
+| Layer | Protection |
+| --- | --- |
+| **Session Auth** | Every `/api/*` route and `/ws` socket requires an HMAC-SHA256 signed token (`HttpOnly; SameSite=Strict; Secure` over HTTPS). |
+| **Pairing Links** | Tokens travel in URL fragments (`/#pair=…`) so pairing credentials never hit HTTP access logs. |
+| **PIN Policy & Lockout** | Custom 6-digit PINs block trivial values (`000000`, `111111`, `123456`, etc.). Rate-limited to **5 failed attempts → 5-minute lockout**. |
+| **Loopback RPC** | `/internal/*` management endpoints accept `127.0.0.1` / `::1` only and require the `x-rem-internal` shared secret. |
+| **Secret Isolation** | Runtime credentials (`bridge.json`, `worker-relay.json`, `preferences.json`) live solely in `%APPDATA%\REM\`—never in Cloudflare KV or Git. |
+
+---
+
+<a id="quick-start"></a>
 
 ## Quick Start
 
-### Prerequisites
-- Node.js `>= 22.13.0`
-- Windows 10/11 (primary target for the background daemon & media keys; macOS/Linux desktop core included)
-- Optional: `cloudflared` (for Anywhere HTTPS tunnels) and a free Cloudflare account (for the permanent `workers.dev` relay)
+### 1. Run Locally
+Requires **Node.js `>= 22.13.0`**.
 
-### Install & Run
 ```sh
 npm ci
 npm run check
 npm start
 ```
 
-### Build Desktop Package (Windows)
+### 2. Build Desktop Package (Windows)
 ```sh
 npm run pack
 ```
-Output is created in `dist/win-unpacked/`. Open **REM → Settings → Options → Mobile companion & anywhere bridge** to view your live URL, QR code, pairing PIN, custom PIN setter, and tunnel refresh controls.
+Unpacked build lands in `dist/win-unpacked/`. Open **REM → Settings → Options → Mobile companion & anywhere bridge** to grab your QR code, link, and pairing PIN.
 
-### Deploy Your Own Permanent Cloudflare Worker Relay (Optional, Free, No Domain)
-1. Copy `worker/wrangler.toml.example` to `worker/wrangler.toml`.
-2. Create a Workers KV namespace (`wrangler kv namespace create REM_KV`) and paste its ID into `worker/wrangler.toml`.
-3. Deploy the Worker (`wrangler deploy`) and set a strong secret (`wrangler secret put REM_REGISTER_SECRET`).
+<details>
+<summary><b>3. Optional: Deploy Your Own Permanent Cloudflare Worker Relay (Free, No Domain)</b></summary>
+
+1. Copy `worker/wrangler.toml.example` → `worker/wrangler.toml`.
+2. Run `wrangler kv namespace create REM_KV` and paste the returned ID into `worker/wrangler.toml`.
+3. Run `wrangler deploy` and set a strong secret with `wrangler secret put REM_REGISTER_SECRET`.
 4. Save `%APPDATA%\REM\worker-relay.json`:
    ```json
    {
@@ -80,37 +153,35 @@ Output is created in `dist/win-unpacked/`. Open **REM → Settings → Options �
      "registerSecret": "<same-secret-as-REM_REGISTER_SECRET>"
    }
    ```
-5. Restart the bridge daemon—it will automatically register its tunnel and report the fixed URL in REM Settings.
+5. Restart the bridge daemon—it registers its tunnel automatically and reports `(Fixed)` inside REM Settings.
+
+</details>
 
 ---
 
-## Project Layout
+## Repository Map
 
-| Path | Purpose |
+| Path | Responsibility |
 | --- | --- |
-| `app/main.js` | Electron main process, IPC, command routing, and bridge integration |
-| `app/bridge-core.js` | HTTP/WebSocket bridge server, PIN/QR pairing, HMAC auth, rate limiter |
-| `app/bridge-daemon.js` | Standalone daemon, `cloudflared` tunnel manager, Worker relay sync, Tailscale detection |
-| `app/bridge-qr.js` | Zero-dependency QR Code SVG generator (ISO/IEC 18004 Byte mode) |
-| `app/mobile-client.js` | Loopback client connecting REM desktop to the background daemon |
-| `app/mobile/` | Installable **REM Mobile** PWA (`index.html`, `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`) |
+| `app/main.js` | Electron main process, IPC, theme routing, and desktop bridge hooks |
+| `app/bridge-core.js` | HTTP/WebSocket bridge server, HMAC auth, PIN policy, and rate limiter |
+| `app/bridge-daemon.js` | Standalone daemon, `cloudflared` manager, Worker relay sync, Tailscale detection |
+| `app/bridge-qr.js` | Zero-dependency ISO/IEC 18004 QR Code SVG generator |
+| `app/mobile-client.js` | Loopback client connecting REM desktop to the always-on daemon |
+| `app/mobile/` | Installable **REM Mobile** PWA (`index.html`, `app.js`, `style.css`, `sw.js`, manifest) |
 | `app/plugins/anti-gravity/` | Modular physics overlay plugin with automatic idle sleep |
 | `worker/` | Cloudflare Worker relay (`rem-relay.js`) and `wrangler.toml.example` |
-| `test/` | Node test runner suites (including `mobile-bridge.test.js`, `voice-precision.test.js`, `anti-gravity.test.js`, `providers-appearance.test.js`) |
+| `brand/` | High-resolution README visuals and `social-preview.png` (`1280×640`) |
+| `test/` | Automated test suites (`mobile-bridge`, `voice-precision`, `anti-gravity`, `providers-appearance`) |
+
+> **Tip:** Upload [`brand/social-preview.png`](brand/social-preview.png) under **GitHub → Settings → General → Social preview** so shared links show the full brand card.
 
 ---
 
-## Tests
+<a id="credits--license"></a>
 
-```sh
-npm run check
-```
-Runs Prettier formatting checks across `app/`, `scripts/`, `test/`, and `package.json`, followed by `node --test`.
+## Contributing, Credits &amp; License
 
----
+Contributions, bug reports, and ideas are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Contributing & Attribution
-
-Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-This project is **based on [OpenSky](https://github.com/saadkamal/opensky)** by **Saad Kamal and OpenSky contributors**, distributed under the [MIT License](LICENSE). All original copyright notices remain intact in [LICENSE](LICENSE).
+REM Mobile Bridge is **based on [OpenSky](https://github.com/saadkamal/opensky)** by **Saad Kamal and OpenSky contributors**, released under the **[MIT License](LICENSE)**. Original copyright notices remain intact in [LICENSE](LICENSE).
