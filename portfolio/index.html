@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en" data-accent="indigo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shubham Yadav · Developer Portfolio</title>
+    <meta
+      name="description"
+      content="Portfolio of Shubham Yadav (@shubhamydvv) — creator of REM Mobile Bridge, a voice-first AI desktop assistant with a permanent Cloudflare Workers mobile relay."
+    />
+    <meta property="og:title" content="Shubham Yadav · Developer Portfolio" />
+    <meta
+      property="og:description"
+      content="Building voice-first AI tools, secure cross-device bridges, and resilient full-stack systems."
+    />
+    <meta property="og:image" content="../brand/social-preview.png" />
+    <link rel="icon" href="../assets/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="nav-wrap">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="brand" href="#top">
+          <img src="../assets/icon.png" alt="Logo" width="30" height="30" />
+          <span>Shubham<strong>.dev</strong></span>
+        </a>
+        <div class="nav-links">
+          <a href="#featured">Case Study</a>
+          <a href="#engineering">Architecture</a>
+          <a href="#skills">Stack</a>
+          <a href="#resume">Resume Copy</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <div class="accent-dots" aria-label="Switch accent theme">
+          <button
+            type="button"
+            class="dot active"
+            data-accent="indigo"
+            title="Obsidian Indigo"
+          ></button>
+          <button
+            type="button"
+            class="dot"
+            data-accent="crimson"
+            title="Itachi Crimson"
+          ></button>
+          <button
+            type="button"
+            class="dot"
+            data-accent="amber"
+            title="Naruto Amber"
+          ></button>
+          <button
+            type="button"
+            class="dot"
+            data-accent="mono"
+            title="Monochrome"
+          ></button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="container">
+      <!-- HERO -->
+      <section class="hero reveal">
+        <p class="eyebrow">FULL-STACK · AI AUTOMATION · CLOUD RELAYS</p>
+        <h1>
+          Shubham Yadav<br />
+          <span class="grad">Building tools that bridge devices &amp; voice.</span>
+        </h1>
+        <p class="lead">
+          Developer behind <strong>REM Mobile Bridge</strong> — a voice-first
+          Windows AI desktop agent connected to an installable mobile PWA over a
+          permanent, zero-domain Cloudflare Workers relay with QR/PIN security.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#featured">Explore REM Case Study</a>
+          <a
+            class="btn btn-ghost"
+            href="https://github.com/shubhamydvv/REM-Mobile-Bridge"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on GitHub ↗
+          </a>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <strong>437</strong>
+            <span>Automated Tests Passing</span>
+          </div>
+          <div class="stat">
+            <strong>0</strong>
+            <span>Custom Domains Required</span>
+          </div>
+          <div class="stat">
+            <strong>HMAC</strong>
+            <span>Signed Sessions &amp; Lockout</span>
+          </div>
+          <div class="stat">
+            <strong>7</strong>
+            <span>Adaptive Theme Personas</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURED CASE STUDY -->
+      <section id="featured" class="section reveal">
+        <div class="sec-head">
+          <p class="eyebrow">FLAGSHIP PROJECT · 2026</p>
+          <h2>REM Mobile Bridge</h2>
+          <p class="muted">
+            One voice. One permanent link. Full desktop control from anywhere on
+            Wi-Fi or mobile data.
+          </p>
+        </div>
+
+        <div class="showcase-shell">
+          <div class="tabs" role="tablist" aria-label="Project showcase views">
+            <button
+              class="tab active"
+              role="tab"
+              aria-selected="true"
+              data-img="../brand/hero-banner.png"
+              data-caption="Hero overview: voice-first desktop agent linked to REM Mobile PWA."
+            >
+              Overview
+            </button>
+            <button
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-img="../brand/desktop-showcase.png"
+              data-caption="Floating desktop command bar and built-in QR / Custom PIN pairing deck."
+            >
+              Desktop &amp; Pairing
+            </button>
+            <button
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-img="../brand/mobile-showcase.png"
+              data-caption="Installable Android/iOS PWA: power wake, voice dictation, media remote, screen peek."
+            >
+              Mobile PWA
+            </button>
+            <button
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-img="../brand/themes-showcase.png"
+              data-caption="Real bundled character theme backgrounds plus pure monochrome B&W mode."
+            >
+              Adaptive Themes
+            </button>
+            <button
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-img="../brand/architecture.png"
+              data-caption="Permanent Cloudflare Workers + KV relay decoupling the fixed URL from tunnel rotations."
+            >
+              Architecture
+            </button>
+          </div>
+
+          <figure class="stage">
+            <img
+              id="stageImg"
+              src="../brand/hero-banner.png"
+              alt="REM Mobile Bridge showcase"
+              loading="eager"
+            />
+            <figcaption>
+              <span id="stageCaption">
+                Hero overview: voice-first desktop agent linked to REM Mobile PWA.
+              </span>
+              <button type="button" id="zoomBtn" class="chip-btn">
+                Expand ⤢
+              </button>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="case-grid">
+          <article class="card">
+            <h3>The Problem</h3>
+            <p>
+              Desktop AI assistants stay trapped on the laptop, while free
+              anonymous tunnels rotate their URL on every reboot—breaking mobile
+              bookmarks and PWA sessions repeatedly.
+            </p>
+          </article>
+          <article class="card">
+            <h3>The Solution</h3>
+            <p>
+              Built an always-on background bridge daemon paired with a free
+              Cloudflare Worker + KV relay. The phone keeps one permanent origin
+              forever while the laptop silently rebinds new tunnel endpoints on
+              boot.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Outcome &amp; Craft</h3>
+            <p>
+              Delivered remote ON/OFF wake, WebSocket live sync with polling
+              fallback, custom PIN policy, zero-dependency QR SVG generation,
+              and 437 passing automated tests.
+              <span class="sub-note">
+                Built upon OpenSky (MIT License).
+              </span>
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ENGINEERING DEEP DIVE -->
+      <section id="engineering" class="section reveal">
+        <div class="sec-head">
+          <p class="eyebrow">ENGINEERING HIGHLIGHTS</p>
+          <h2>Designed for Resilience &amp; Security</h2>
+        </div>
+
+        <div class="grid-2">
+          <article class="card feature">
+            <span class="num">01</span>
+            <h3>Permanent Zero-Domain Relay</h3>
+            <p>
+              <code>worker/rem-relay.js</code> proxies HTTPS and WebSocket
+              traffic from a fixed <code>*.workers.dev</code> origin to the
+              active <code>cloudflared</code> HTTP/2 tunnel stored in Workers
+              KV. Updates require a timing-safe shared secret and validate
+              upstream URLs against strict allow-patterns.
+            </p>
+          </article>
+          <article class="card feature">
+            <span class="num">02</span>
+            <h3>Defense-in-Depth Pairing</h3>
+            <p>
+              HMAC-SHA256 signed session cookies
+              (<code>HttpOnly; SameSite=Strict; Secure</code>), URL-fragment QR
+              pairing tokens (<code>/#pair=…</code>), custom 6-digit PIN policy
+              blocking trivial values (<code>000000</code>, <code>123456</code>),
+              and 5-attempt lockout protection.
+            </p>
+          </article>
+          <article class="card feature">
+            <span class="num">03</span>
+            <h3>Always-On Daemon &amp; Native Control</h3>
+            <p>
+              Runs silently via Windows login startup on loopback
+              <code>/internal</code> RPC so remote wake works even when the main
+              Electron window is closed. Uses native Windows virtual keys via
+              <code>koffi</code> for global media and volume control.
+            </p>
+          </article>
+          <article class="card feature">
+            <span class="num">04</span>
+            <h3>Modular Plugins &amp; Voice Tuning</h3>
+            <p>
+              Includes an idle-sleeping anti-gravity overlay plugin
+              (<code>0%</code> idle CPU), dynamic Windows app discovery,
+              tuned voice alias routing, Gemini Live reconnection, and
+              automated Prettier + <code>node:test</code> checks.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- MORE PROJECTS PLACEHOLDERS -->
+      <section class="section reveal">
+        <div class="sec-head">
+          <p class="eyebrow">MORE WORK</p>
+          <h2>Upcoming &amp; Additional Projects</h2>
+          <p class="muted">
+            Replace these slots as you ship your next repositories.
+          </p>
+        </div>
+        <div class="grid-2">
+          <article class="card placeholder">
+            <span class="pill">Slot 02</span>
+            <h3>Your Next Project Title</h3>
+            <p>
+              Add a 1-sentence problem statement, tech stack tags, and a live
+              GitHub link here inside <code>portfolio/index.html</code>.
+            </p>
+          </article>
+          <article class="card placeholder">
+            <span class="pill">Slot 03</span>
+            <h3>Your Next Project Title</h3>
+            <p>
+              Strong portfolios shine with 2–3 well-documented builds showing
+              backend, frontend, and real-world deployment skills.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- TECH STACK -->
+      <section id="skills" class="section reveal">
+        <div class="sec-head">
+          <p class="eyebrow">VERIFIED STACK</p>
+          <h2>Technologies Used in This Build</h2>
+        </div>
+        <div class="skills-grid">
+          <div class="card">
+            <h3>Desktop &amp; Runtime</h3>
+            <div class="chips">
+              <span>Node.js</span>
+              <span>Electron 45</span>
+              <span>JavaScript</span>
+              <span>Koffi FFI</span>
+              <span>Windows API</span>
+              <span>PowerShell</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Mobile &amp; UI</h3>
+            <div class="chips">
+              <span>Progressive Web App</span>
+              <span>Service Worker</span>
+              <span>WebSocket</span>
+              <span>HTML5 / CSS3</span>
+              <span>Web Speech API</span>
+              <span>SVG / QR Generation</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Cloud &amp; Networking</h3>
+            <div class="chips">
+              <span>Cloudflare Workers</span>
+              <span>Workers KV</span>
+              <span>cloudflared HTTP/2</span>
+              <span>Tailscale Detection</span>
+              <span>Reverse Proxying</span>
+              <span>REST APIs</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Security &amp; Quality</h3>
+            <div class="chips">
+              <span>HMAC-SHA256</span>
+              <span>Timing-Safe Compare</span>
+              <span>Rate Limiting</span>
+              <span>node:test</span>
+              <span>Prettier</span>
+              <span>Git / GitHub</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESUME BULLETS -->
+      <section id="resume" class="section reveal">
+        <div class="sec-head">
+          <p class="eyebrow">JOB-READY SUMMARY</p>
+          <h2>Ready-to-Paste Resume Bullets</h2>
+          <p class="muted">
+            Copy straight into your CV, LinkedIn featured section, or internship
+            applications.
+          </p>
+        </div>
+        <div class="card resume-card">
+          <ul id="resumeList">
+            <li>
+              <strong>REM Mobile Bridge</strong> — Engineered an installable
+              cross-device PWA and Electron companion daemon enabling remote
+              PC power control, voice dictation, media keys, and live screen
+              peek over authenticated WebSockets with HTTP polling fallback.
+            </li>
+            <li>
+              Built a permanent zero-domain Cloudflare Workers + KV relay with
+              automatic tunnel re-registration on reboot, eliminating ephemeral
+              URL rotation while preserving same-origin session cookies.
+            </li>
+            <li>
+              Implemented defense-in-depth security: HMAC-SHA256 sessions,
+              URL-fragment QR pairing (zero-dependency ISO/IEC 18004 SVG
+              encoder), custom PIN strength enforcement, 5-attempt lockout, and
+              loopback-only RPC control backed by 437 passing automated tests.
+            </li>
+          </ul>
+          <button type="button" id="copyResumeBtn" class="btn btn-primary">
+            Copy Resume Bullets
+          </button>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section id="contact" class="section contact reveal">
+        <div class="card contact-card">
+          <p class="eyebrow">OPEN TO OPPORTUNITIES</p>
+          <h2>Let’s Build Something Resilient.</h2>
+          <p class="muted">
+            Update the email and LinkedIn placeholders in
+            <code>portfolio/index.html</code> before publishing publicly.
+          </p>
+          <div class="cta-row center">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/shubhamydvv"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub (@shubhamydvv) ↗
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="mailto:your-email@example.com"
+            >
+              your-email@example.com
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="https://www.linkedin.com/in/your-handle"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn ↗
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        © 2026 Shubham Yadav ·
+        <a
+          href="https://github.com/shubhamydvv/REM-Mobile-Bridge"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          REM Mobile Bridge
+        </a>
+        (MIT License · based on OpenSky by Saad Kamal &amp; contributors)
+      </p>
+    </footer>
+
+    <!-- LIGHTBOX MODAL -->
+    <div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog">
+      <button type="button" id="closeLightbox" class="lb-close" aria-label="Close">
+        ×
+      </button>
+      <img id="lbImg" src="" alt="Expanded showcase view" />
+      <p id="lbCaption"></p>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
