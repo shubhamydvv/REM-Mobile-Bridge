@@ -6,7 +6,7 @@ const { instructions } = require("./realtime");
 function prompt(preferences) {
   return (
     instructions +
-    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
+    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. When visible UI controls [role, label, center x, center y] are listed, use the exact listed [x, y] center for clicks instead of visually estimating. For the open action on Windows, pass any installed Windows application name (for example Chrome, Edge, Discord, Telegram, Paint, Terminal, Calculator, VS Code, or any Start Menu app). To open a website or play a video on YouTube, open or focus a browser (chrome or browser), use primary+l, type the URL or search terms, and press enter—never call open('youtube'). To open a video shown on YouTube, click the listed link or video title/thumbnail center once. Execute one targeted step and wait for its result and the new screen before acting on menus, dialogs, or new pages; never repeat a click or keypress blindly while the UI is updating. Prefer deterministic shortcuts (e.g. primary+l, primary+f, enter, tab) over pixel guesses where clearer. After success reply with one short sentence.\nUser preferences: " +
     (preferences || "")
   );
 }
@@ -25,7 +25,10 @@ function google(key, model, preferences) {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         realtimeInputConfig: {
-          automaticActivityDetection: { silenceDurationMs: 260 },
+          automaticActivityDetection: {
+            silenceDurationMs: 450,
+            prefixPaddingMs: 300,
+          },
         },
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},
@@ -105,7 +108,7 @@ function router(key, model, preferences) {
     url:
       "wss://openrouter.ai/api/alpha/realtime?model=" +
       encodeURIComponent(model),
-    headers: { Authorization: "Bearer " + key, "X-Title": "Opensky" },
+    headers: { Authorization: "Bearer " + key, "X-Title": "REM" },
     rate: 24000,
     setup: () => ({
       type: "session.update",
@@ -117,7 +120,11 @@ function router(key, model, preferences) {
         audio: {
           input: {
             format: { type: "audio/pcm", rate: 24000 },
-            turn_detection: { type: "server_vad", silence_duration_ms: 260 },
+            turn_detection: {
+              type: "server_vad",
+              silence_duration_ms: 450,
+              prefix_padding_ms: 300,
+            },
           },
         },
       },

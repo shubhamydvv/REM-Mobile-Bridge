@@ -148,6 +148,16 @@ function windows() {
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     key: (code, down) => key(code, down),
+    mediaKey(vk) {
+      if (!Number.isInteger(vk) || vk <= 0 || vk > 255) return false;
+      const b = Buffer.alloc(40);
+      b.writeUInt32LE(1);
+      b.writeUInt16LE(vk, 8);
+      b.writeUInt32LE(1, 12);
+      if (!send(1, b, 40)) return false;
+      b.writeUInt32LE(3, 12);
+      return Boolean(send(1, b, 40));
+    },
     type(value) {
       for (let i = 0; i < value.length; i++)
         for (const down of [true, false]) key(value.charCodeAt(i), down, true);

@@ -1,0 +1,8 @@
+name = "rem-mobile-relay"
+main = "rem-relay.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "REM_KV"
+id = "YOUR_KV_NAMESPACE_ID"

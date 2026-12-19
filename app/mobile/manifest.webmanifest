@@ -1,0 +1,17 @@
+{
+  "name": "REM Mobile",
+  "short_name": "REM",
+  "description": "Control your laptop REM AI assistant remotely from anywhere.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06080f",
+  "theme_color": "#06080f",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

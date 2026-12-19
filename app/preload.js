@@ -29,6 +29,10 @@ contextBridge.exposeInMainWorld("sky", {
         "automaticUpdates",
         "startAtLogin",
         "pointerMode",
+        "theme",
+        "animations",
+        "appearance",
+        "stayOn",
         "account",
         "routerModels",
         "gatewayModels",
@@ -38,6 +42,9 @@ contextBridge.exposeInMainWorld("sky", {
         "permissions",
         "testScreen",
         "getKey",
+        "bridgeInfo",
+        "bridgeRotate",
+        "bridgeRefreshTunnel",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

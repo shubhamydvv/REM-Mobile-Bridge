@@ -165,7 +165,10 @@ class Guard {
     if (!frame) stale();
     // A saved sequence can outlive the connection for which someone
     // reduced model prompts. Always review its sensitive steps.
-    if (review && (requireReview || this.asks(step, item))) {
+    const reviewed = Boolean(
+      review && (requireReview || this.asks(step, item)),
+    );
+    if (reviewed) {
       if (!(await this.approve({ step, item, frame, signal })))
         throw Error("Action cancelled");
       signal.throwIfAborted();
@@ -173,15 +176,14 @@ class Guard {
       signal.throwIfAborted();
       await check(true);
     }
-    // A target must still look as it did in the proposal after confirmation.
-    // This also protects unlabelled controls and apps with no accessibility API.
-    {
-      const now = await this.read();
-      signal.throwIfAborted();
-      if (!this.patchMatches(frame, now, step)) stale();
-    }
+    // Verify the pixels around approved clicks; when review is disabled, update to
+    // the fresh frame so live videos or hover previews do not block valid clicks.
+    const now = await this.read();
+    signal.throwIfAborted();
+    if (reviewed && !this.patchMatches(frame, now, step)) stale();
+    const clickFrame = reviewed ? frame : now;
     await check();
-    if (!item) return { frame };
+    if (!item) return { frame: clickFrame, reviewed };
     if (centerButton(step, item)) {
       // Native activation can await a slow app. Preserve takeover while it runs.
       let paused;
@@ -212,15 +214,15 @@ class Guard {
         );
       return { pressed: true };
     }
-    return { frame, target: item.target };
+    return { frame: clickFrame, target: item.target, reviewed };
   }
-  async recheck({ target, frame }, step) {
+  async recheck({ target, frame, reviewed = true }, step) {
     const { signal } = this;
     if (target && !(await this.access.run("matches", target))) stale();
     signal.throwIfAborted();
     const now = await this.read();
     signal.throwIfAborted();
-    if (!this.patchMatches(frame, now, step)) stale();
+    if (reviewed && !this.patchMatches(frame, now, step)) stale();
   }
   async after(step, more) {
     if (!mutates(step)) return "";

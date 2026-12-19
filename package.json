@@ -1,9 +1,9 @@
 {
   "name": "opensky",
-  "productName": "Opensky",
+  "productName": "REM",
   "version": "0.7.0",
   "private": true,
-  "description": "Control your desktop by voice or text",
+  "description": "REM — Anime-themed AI desktop agent by voice or text",
   "author": "Saad Kamal and Opensky contributors",
   "main": "app/main.js",
   "scripts": {
@@ -29,7 +29,7 @@
     "costs": "node scripts/costs.js"
   },
   "build": {
-    "appId": "app.opensky.desktop",
+    "appId": "app.rem.desktop",
     "files": [
       "app/**",
       "assets/**",
@@ -102,7 +102,7 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "Opensky-${version}-${os}-${arch}.${ext}",
+    "artifactName": "REM-${version}-${os}-${arch}.${ext}",
     "extraResources": [
       "LICENSE"
     ],
@@ -114,7 +114,7 @@
       "oneClick": true,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "Opensky-${version}-win-${arch}-Setup.exe"
+      "artifactName": "REM-${version}-win-${arch}-Setup.exe"
     }
   },
   "devDependencies": {

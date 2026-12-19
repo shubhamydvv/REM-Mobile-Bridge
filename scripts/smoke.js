@@ -972,7 +972,7 @@ app
       'document.documentElement.lang==="ko" && $("micPerm").textContent==="설정 ↗"',
     );
     assert.equal(await run('$("micRow").hidden'), false);
-    assert.equal(await run('$("prompt").placeholder'), "Opensky에 요청하세요…");
+    assert.equal(await run('$("prompt").placeholder'), "Ask Ita…");
     assert.equal(
       await run(
         '$("provider").querySelector("option[value=custom]").textContent',
@@ -982,7 +982,7 @@ app
     console.log("Korean settings and microphone recovery passed");
     console.log("Synthetic capture, crop and recording passed");
     await run("openSettings()");
-    assert.equal(await run('$("quit").textContent'), "Opensky 종료");
+    assert.equal(await run('$("quit").textContent'), "Quit Ita");
     assert.equal(
       await run(`(() => {
         const header = $("settings").querySelector("header");

@@ -6,59 +6,72 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
     />
-    <title>Opensky</title>
+    <title>REM</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <main>
-      <form id="command">
-        <img
-          src="../assets/icon.svg"
-          width="26"
-          alt="Opensky"
-          title="Drag to move Opensky"
-        />
-        <div id="entry">
-          <input
-            id="prompt"
-            dir="auto"
-            placeholder="Ask Opensky…"
-            autocomplete="off"
-            aria-label="Command"
-          />
-          <div id="identity" hidden>
-            <span id="dot"></span><span id="activeModel"></span
-            ><span id="state" role="status"></span>
-          </div>
-        </div>
-        <button type="button" id="gear" title="Settings" aria-label="Settings">
-          <svg viewBox="0 0 24 24">
-            <path d="M4 7h7m4 0h5M4 17h3m4 0h9" />
-            <circle cx="13" cy="7" r="2.5" />
-            <circle cx="9" cy="17" r="2.5" />
-          </svg>
-        </button>
-        <button id="stop" type="button" hidden title="Stop" aria-label="Stop">
-          <svg viewBox="0 0 24 24">
-            <rect
-              x="6"
-              y="6"
-              width="12"
-              height="12"
-              rx="2"
-              fill="currentColor"
+      <div class="chakra-bar" aria-hidden="true"></div>
+      <div class="cmd-shell">
+        <form id="command">
+          <span class="shinobi-rivets" aria-hidden="true"><i></i><i></i></span>
+          <span class="emblem">
+            <img
+              src="../assets/icon.svg"
+              width="26"
+              alt="REM"
+              title="Drag to move REM"
             />
-          </svg>
-        </button>
-        <button id="go" title="Start voice" aria-label="Start voice">
-          <svg class="mic" viewBox="0 0 24 24">
-            <rect x="9" y="3" width="6" height="12" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg
-          ><svg class="arrow" viewBox="0 0 24 24">
-            <path d="M12 20V4m-7 7 7-7 7 7" /></svg
-          ><span class="waves"><i></i><i></i><i></i><i></i><i></i></span>
-        </button>
-      </form>
+          </span>
+          <div id="entry">
+            <input
+              id="prompt"
+              dir="auto"
+              placeholder="Ask REM…"
+              autocomplete="off"
+              aria-label="Command"
+            />
+            <div id="identity" hidden>
+              <span id="dot"></span
+              ><span class="kanji-seal" aria-hidden="true">忍</span
+              ><span id="activeModel"></span
+              ><span id="state" role="status"></span>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="gear"
+            title="Settings"
+            aria-label="Settings"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M4 7h7m4 0h5M4 17h3m4 0h9" />
+              <circle cx="13" cy="7" r="2.5" />
+              <circle cx="9" cy="17" r="2.5" />
+            </svg>
+          </button>
+          <button id="stop" type="button" hidden title="Stop" aria-label="Stop">
+            <svg viewBox="0 0 24 24">
+              <rect
+                x="6"
+                y="6"
+                width="12"
+                height="12"
+                rx="2"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+          <button id="go" title="Start voice" aria-label="Start voice">
+            <svg class="mic" viewBox="0 0 24 24">
+              <rect x="9" y="3" width="6" height="12" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg
+            ><svg class="arrow" viewBox="0 0 24 24">
+              <path d="M12 20V4m-7 7 7-7 7 7" /></svg
+            ><span class="waves"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+        </form>
+      </div>
       <div id="approval" role="status" hidden>Waiting for approval</div>
       <section id="response" hidden>
         <div role="status" id="answer" dir="auto"></div>
@@ -66,12 +79,14 @@
       </section>
       <form id="settings" hidden>
         <header>
-          <img src="../assets/icon.svg" width="36" alt="" />
+          <span class="emblem emblem-lg">
+            <img src="../assets/icon.svg" width="36" alt="" />
+          </span>
           <div>
-            <strong id="title">Welcome to Opensky</strong
-            ><small id="subtitle">Set up your desktop assistant</small>
+            <strong id="title">Welcome to REM</strong
+            ><small id="subtitle">Shinobi AI desktop assistant</small>
           </div>
-          <button type="button" id="quit">Quit Opensky</button>
+          <button type="button" id="quit">Quit REM</button>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
         <nav id="settingsTabs">
@@ -257,22 +272,96 @@
         </section>
         <section id="optionsPage" hidden>
           <div class="row">
-            <label>Show Opensky</label><kbd id="shortcut"></kbd>
+            <label id="showLabel">Show REM</label><kbd id="shortcut"></kbd>
           </div>
+          <label class="row" for="theme">
+            Character theme
+            <select id="theme">
+              <option value="normal">Normal · Black &amp; White (REM)</option>
+              <option value="naruto">Naruto · Orange (Naru)</option>
+              <option value="sasuke">Sasuke · Black (Sasu)</option>
+              <option value="itachi">Itachi · Red (Ita)</option>
+              <option value="hinata">Hinata · Blue (Hina)</option>
+              <option value="kakashi">Kakashi · Silver (Kaka)</option>
+              <option value="sakura">Sakura · Pink (Saku)</option>
+            </select>
+          </label>
+          <label class="row" for="animations">
+            Animations
+            <select id="animations">
+              <option value="high">Full Chakra FX</option>
+              <option value="subtle">Subtle Glow</option>
+              <option value="reduced">Minimal</option>
+            </select>
+          </label>
+          <div class="style-customizer">
+            <div class="row">
+              <label for="bgBrightness">Brightness</label>
+              <div class="range-control">
+                <input
+                  type="range"
+                  id="bgBrightness"
+                  min="80"
+                  max="200"
+                  step="5"
+                  value="140"
+                />
+                <span id="bgBrightnessValue">140%</span>
+              </div>
+            </div>
+            <div class="row">
+              <label for="bgSaturation">Color saturation</label>
+              <div class="range-control">
+                <input
+                  type="range"
+                  id="bgSaturation"
+                  min="80"
+                  max="240"
+                  step="5"
+                  value="170"
+                />
+                <span id="bgSaturationValue">170%</span>
+              </div>
+            </div>
+            <div class="row">
+              <label for="bgContrast">Contrast</label>
+              <div class="range-control">
+                <input
+                  type="range"
+                  id="bgContrast"
+                  min="90"
+                  max="150"
+                  step="5"
+                  value="115"
+                />
+                <span id="bgContrastValue">115%</span>
+              </div>
+            </div>
+            <div class="row">
+              <label for="customAccent">Glow color</label>
+              <div class="range-control">
+                <input type="color" id="customAccent" value="#38bdf8" />
+                <button type="button" id="resetStyle">Reset</button>
+              </div>
+            </div>
+          </div>
+          <label class="row" for="stayOn"
+            >Keep REM active after commands<input type="checkbox" id="stayOn"
+          /></label>
           <label class="row" for="startAtLogin"
-            >Start Opensky at login<input
+            >Start REM at login<input
               type="checkbox"
               id="startAtLogin"
               aria-describedby="loginHint"
           /></label>
           <p id="loginHint">
             Opens quietly in the tray with the shortcut ready. The microphone
-            and screen stay off until you ask. Quit closes Opensky until the
-            next login or launch.
+            and screen stay off until you ask. Quit closes REM until the next
+            login or launch.
           </p>
           <p id="loginUnavailable" hidden>
             Available in the installed app. Use an OS launcher shortcut to open
-            Opensky from a closed state.
+            REM from a closed state.
           </p>
           <p id="loginError" role="alert" hidden></p>
           <label class="row" for="pointerMode">
@@ -284,12 +373,12 @@
             </select>
           </label>
           <p id="pointerHint">
-            Choose Controller for stick drift. Larger movements still pause
-            Opensky. Changes apply immediately.
+            Choose Controller for stick drift. Larger movements still pause REM.
+            Changes apply immediately.
           </p>
           <div class="permission">
             <div>
-              <strong id="appVersion">Opensky</strong>
+              <strong id="appVersion">REM</strong>
               <p id="updateStatus" aria-live="polite">Updates from GitHub</p>
             </div>
             <button type="button" id="checkUpdates">Check for Updates</button>
@@ -307,9 +396,9 @@
                 aria-describedby="controlHint"
             /></label>
             <p id="controlHint">
-              Opensky checks targets locally. This also sends active window
-              labels and positions with screen requests. Labels may include
-              private text you can’t see.
+              REM checks targets locally. This also sends active window labels
+              and positions with screen requests. Labels may include private
+              text you can’t see.
             </p>
           </div>
           <label class="row" for="reviewMode"
@@ -326,20 +415,81 @@
             without asking. “Never ask” also allows clicks. Numbered selections
             always require approval.
           </p>
+          <label>Quick jutsu actions</label>
+          <div id="quickJutsu" class="jutsu-grid">
+            <button type="button" data-cmd="what is on my screen?">
+              Byakugan Scan
+            </button>
+            <button type="button" data-cmd="antigravity pulse">
+              Anti-Gravity Pulse
+            </button>
+            <button type="button" data-cmd="antigravity off">
+              Release Gravity
+            </button>
+            <button type="button" data-cmd="screenshot">Screenshot</button>
+          </div>
+          <label>Mobile companion &amp; anywhere bridge</label>
+          <div id="bridgePanel" class="bridge-panel">
+            <div class="bridge-row">
+              <div
+                id="bridgeQr"
+                class="bridge-qr"
+                aria-label="Mobile pairing QR code"
+              ></div>
+              <div class="bridge-meta">
+                <div>
+                  <span class="bridge-k">Fixed Tailscale</span>
+                  <code id="bridgeFixedUrl">Not signed in</code>
+                </div>
+                <div>
+                  <span class="bridge-k">Anywhere HTTPS</span>
+                  <code id="bridgeTunnelUrl">Connecting…</code>
+                </div>
+                <div>
+                  <span class="bridge-k">Local / Wi-Fi</span>
+                  <code id="bridgeLanUrl">Checking…</code>
+                </div>
+                <div>
+                  <span class="bridge-k">Pairing PIN</span>
+                  <strong id="bridgePin" class="bridge-pin">------</strong>
+                </div>
+                <div class="bridge-actions">
+                  <button type="button" id="bridgeCopyLink">
+                    Copy Pair Link
+                  </button>
+                  <button type="button" id="bridgeRefreshTunnel">
+                    Refresh Tunnel
+                  </button>
+                  <button type="button" id="bridgeRotatePin">New PIN</button>
+                </div>
+                <div class="bridge-custom-pin">
+                  <input
+                    id="bridgeCustomPin"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    placeholder="Custom 6-digit PIN"
+                  />
+                  <button type="button" id="bridgeSetPin">Set PIN</button>
+                </div>
+              </div>
+            </div>
+            <p id="bridgeWolNote"></p>
+          </div>
           <label for="preferences">Custom instructions</label>
           <textarea
             id="preferences"
             dir="auto"
             maxlength="3000"
-            placeholder="How should Opensky work with you?"
+            placeholder="How should REM work with you?"
             rows="3"
           ></textarea>
           <label class="row"
             >Slower mouse movement <input type="checkbox" id="slow"
           /></label>
           <p>
-            While working, Opensky moves to the tray. Use the shortcut to bring
-            it back, or choose Stop from the tray.
+            While working, REM moves to the tray. Use the shortcut to bring it
+            back, or choose Stop from the tray.
           </p>
           <details>
             <summary>Local commands & shortcuts</summary>

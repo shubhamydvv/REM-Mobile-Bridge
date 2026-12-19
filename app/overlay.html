@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
   <head>
-    <title>Opensky Overlay</title>
+    <title>REM Overlay</title>
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
@@ -18,10 +18,29 @@
         box-sizing: border-box;
       }
       .box {
-        border: 3px solid #2379ff;
+        border: 3px solid #ff7300;
         border-radius: 12px;
-        box-shadow: 0 0 0 2px #fff9;
-        background: #46a9ff18;
+        box-shadow:
+          0 0 12px #ff730066,
+          0 0 0 2px #ffd16688;
+        background: #ff73001a;
+      }
+      .orb {
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 35% 35%,
+          #ffffff,
+          #38e8ff 45%,
+          #ff7300 95%
+        );
+        box-shadow:
+          0 0 14px #38e8ff,
+          0 0 24px #ff730088;
+        pointer-events: none;
+        will-change: transform;
       }
       /* A level line is thinner than its stroke. */
       .line svg {

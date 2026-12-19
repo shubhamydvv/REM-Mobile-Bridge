@@ -216,13 +216,26 @@ class Gemini {
             "Gemini Live refused the connection (" + res.statusCode + ").",
         );
       });
-      ws.on("close", (code) =>
+      ws.on("close", (code) => {
+        if (
+          this.ready &&
+          this.streaming &&
+          !this.turn &&
+          !this.closed &&
+          this.handle &&
+          ![1007, 1008].includes(code) &&
+          (this.resumeCount = (this.resumeCount || 0) + 1) <= 3
+        ) {
+          this.disconnect({ keepDeadline: true });
+          this.connect().catch((err) => this.fail(err.message));
+          return;
+        }
         fail(
           code === 1008 || code === 1007
             ? "Check your API key and access to " + this.model + "."
             : "Gemini Live disconnected. Start again to reconnect.",
-        ),
-      );
+        );
+      });
       ws.on("message", (data) => {
         if (!current()) return;
         let event;
@@ -290,8 +303,8 @@ class Gemini {
       controller: new AbortController(),
     });
     this.loud = 0;
-    this.arm();
     this.prepare?.();
+    this.arm();
     this.status("Thinking…");
     this.deadline(turn);
     return turn;
@@ -420,6 +433,7 @@ class Gemini {
       if (turn.pending) return;
       turn.controller.abort();
       this.turn = null;
+      this.resumeCount = 0;
       clearTimeout(this.timer);
       this.done(turn.reply.trim() || "Done");
       this.renewIfIdle();
@@ -469,6 +483,7 @@ class Gemini {
       isDeepStrictEqual(turn.previous, batches);
     if (repeat && turn.skipped) {
       this.turn = null;
+      this.resumeCount = 0;
       clearTimeout(this.timer);
       this.done("Paused a repeated action. Ask to continue.");
       this.renewIfIdle();
@@ -499,9 +514,43 @@ class Gemini {
               { action: "label", text: turn.target, ...point },
             ]);
         }
-        const output = skip
-          ? "This action already ran. The duplicate was skipped. Stop and wait for a new request."
-          : await this.act(input);
+        let output;
+        if (skip) {
+          output =
+            "This action already ran. The duplicate was skipped. Stop and wait for a new request.";
+        } else {
+          try {
+            output = await this.act(input);
+          } catch (err) {
+            if (this.turn !== turn || turn.controller.signal.aborted) return;
+            if (/^Cancelled$/i.test(err?.message || "")) return;
+            if (/You took control/i.test(err?.message || "")) {
+              for (const message of this.wire.results(
+                [
+                  ...results,
+                  {
+                    id: calls[i].id,
+                    name: "desktop",
+                    response: { output: err.message },
+                  },
+                ],
+                null,
+                true,
+              ))
+                this.send(message);
+              this.turn = null;
+              this.resumeCount = 0;
+              turn.controller.abort();
+              clearTimeout(this.timer);
+              this.done(err.message);
+              this.renewIfIdle();
+              return;
+            }
+            output =
+              "Action failed: " +
+              (err?.message || "Could not complete action.");
+          }
+        }
         if (this.turn !== turn) return;
         results.push({
           id: calls[i].id,

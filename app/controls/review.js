@@ -41,9 +41,9 @@ function patchMatches(old, current, step) {
   const first = a.toBitmap(),
     second = b.toBitmap();
   if (!first.length || first.length !== second.length) return false;
-  // Ignore small JPEG fluctuations and a blinking caret, not a new button.
+  // Ignore small JPEG fluctuations, hover highlights and a blinking caret.
   let different = 0;
-  const limit = Math.min(320, Math.ceil((first.length / 4) * 0.003));
+  const limit = Math.min(480, Math.ceil((first.length / 4) * 0.015));
   for (let i = 0; i < first.length; i += 4) {
     if (
       Math.abs(first[i] - second[i]) +

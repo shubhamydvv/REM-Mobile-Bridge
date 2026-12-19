@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#06080f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>REM Mobile</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="/icon.png" alt="REM" class="logo" />
+          <div>
+            <strong id="brandTitle">REM Mobile</strong>
+            <small id="connStatus">Checking laptop bridge…</small>
+          </div>
+        </div>
+        <button id="unpairBtn" class="ghost" hidden type="button">Lock</button>
+      </header>
+
+      <section id="pairView" class="card">
+        <h1>Pair With Your Laptop</h1>
+        <p class="muted">
+          Enter the 6-digit Pairing PIN shown in
+          <b>REM → Settings → Preferences → Mobile Bridge</b>, or scan the QR
+          code on your laptop.
+        </p>
+        <form id="pairForm" class="stack">
+          <input
+            id="pinInput"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="one-time-code"
+            placeholder="6-digit PIN"
+            required
+          />
+          <button type="submit" class="primary">Connect Phone</button>
+        </form>
+        <p id="pairError" class="error" hidden></p>
+      </section>
+
+      <div id="deckView" class="stack" hidden>
+        <section class="card">
+          <div class="card-head">
+            <span>Laptop &amp; REM Power</span>
+            <span id="remBadge" class="pill">Offline</span>
+          </div>
+          <div class="grid-2">
+            <button id="powerOnBtn" type="button" class="primary">
+              Turn ON REM
+            </button>
+            <button id="powerOffBtn" type="button" class="danger">
+              Turn OFF REM
+            </button>
+            <button id="showBarBtn" type="button">Show Bar</button>
+            <button id="hideBarBtn" type="button">Hide Bar</button>
+          </div>
+          <p id="powerMeta" class="muted"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>Command &amp; Voice</span>
+            <span id="modelMeta" class="muted"></span>
+          </div>
+          <form id="cmdForm" class="cmd-row">
+            <input
+              id="cmdInput"
+              type="text"
+              placeholder="Ask REM (e.g. open Chrome, play music…)"
+              autocomplete="off"
+            />
+            <button id="dictateBtn" type="button" title="Speak from phone">
+              🎙
+            </button>
+            <button type="submit" class="primary">Send</button>
+          </form>
+          <div class="grid-2">
+            <button id="laptopVoiceBtn" type="button">Start Laptop Mic</button>
+            <button id="stopTaskBtn" type="button" class="danger">
+              Stop Task
+            </button>
+          </div>
+          <div id="replyBox" class="reply" hidden></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>YouTube &amp; Media Remote</span>
+          </div>
+          <form id="ytForm" class="cmd-row">
+            <input
+              id="ytInput"
+              type="text"
+              placeholder="Search or play on YouTube…"
+              autocomplete="off"
+            />
+            <button type="submit" class="primary">Play</button>
+          </form>
+          <div class="grid-3">
+            <button data-quick="prev_track" type="button">⏮ Prev</button>
+            <button data-quick="play_pause" type="button">⏯ Play/Pause</button>
+            <button data-quick="next_track" type="button">⏭ Next</button>
+            <button data-quick="vol_down" type="button">🔉 Vol -</button>
+            <button data-quick="mute" type="button">🔇 Mute</button>
+            <button data-quick="vol_up" type="button">🔊 Vol +</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>Theme Switcher</span>
+          </div>
+          <div id="themeGrid" class="theme-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>Laptop Screen Peek</span>
+            <button id="peekBtn" type="button">Refresh View</button>
+          </div>
+          <img id="screenImg" class="screen" alt="Laptop screen" hidden />
+          <p id="screenHint" class="muted">
+            Tap Refresh View to preview your laptop screen remotely.
+          </p>
+        </section>
+
+        <section id="installCard" class="card">
+          <div class="card-head">
+            <span>Install on Home Screen</span>
+          </div>
+          <p class="muted" id="installHint">
+            In Chrome or Safari on your phone, open the browser menu and tap
+            <b>Add to Home screen</b> so REM Mobile opens like a native app.
+          </p>
+          <button id="installBtn" type="button" hidden class="primary">
+            Install App
+          </button>
+        </section>
+      </div>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

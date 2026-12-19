@@ -1,0 +1,210 @@
+:root {
+  color-scheme: dark;
+  --bg: #070910;
+  --card: #111521;
+  --line: #ffffff24;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #ffffff;
+  --accent-ink: #000000;
+  --danger: #ef4444;
+}
+:root[data-theme="naruto"] {
+  --accent: #ff8500;
+  --accent-ink: #120700;
+  --line: #ff9e0055;
+}
+:root[data-theme="sasuke"] {
+  --accent: #a855f7;
+  --accent-ink: #ffffff;
+  --line: #a855f755;
+}
+:root[data-theme="itachi"] {
+  --accent: #ff1e42;
+  --accent-ink: #ffffff;
+  --line: #ff1e4255;
+}
+:root[data-theme="hinata"] {
+  --accent: #38bdf8;
+  --accent-ink: #061326;
+  --line: #38bdf855;
+}
+:root[data-theme="kakashi"] {
+  --accent: #7dd3fc;
+  --accent-ink: #061326;
+  --line: #7dd3fc55;
+}
+:root[data-theme="sakura"] {
+  --accent: #f43f8e;
+  --accent-ink: #ffffff;
+  --line: #f43f8e55;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.shell {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cmd-row {
+  display: flex;
+  gap: 8px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  background: #ffffff0a;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font: inherit;
+  outline: none;
+}
+input:focus {
+  border-color: var(--accent);
+}
+button {
+  appearance: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: #ffffff12;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  cursor: pointer;
+}
+button:active {
+  transform: scale(0.97);
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+button.danger {
+  background: #ef444424;
+  border-color: #ef444466;
+  color: #fecaca;
+}
+button.ghost {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+button.active-theme {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff14;
+}
+.pill.on {
+  background: #22c55e28;
+  color: #86efac;
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.error {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 13px;
+}
+.reply {
+  background: #00000040;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+}
+.screen {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}

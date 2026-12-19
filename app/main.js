@@ -41,8 +41,19 @@ const {
   languageInstructions,
   whisperLanguage,
 } = require("./languages");
-const { LocalCommands, folders, programs, validate } = require("./commands");
-const { windowsApps, openWindowsApp } = require("./windows-apps");
+const {
+  LocalCommands,
+  folders,
+  programs,
+  validate,
+  enableDynamicApps,
+} = require("./commands");
+const {
+  windowsApps,
+  openWindowsApp,
+  discoverWindowsApps,
+  openDynamicWindowsApp,
+} = require("./windows-apps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -63,6 +74,11 @@ const {
   codexModels,
   liveModels,
   defaults,
+  themes,
+  characterThemes,
+  normalizeTheme,
+  animationLevels,
+  normalizeAppearance,
 } = require("./providers");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
@@ -83,10 +99,12 @@ const {
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
 const { Login, LOGIN_FLAG } = require("./login");
+const { createAntiGravityBridge } = require("./plugins/anti-gravity");
+const { createBridgeClient } = require("./mobile-client");
+const { qrSvg } = require("./bridge-qr");
 const {
   pointerMode,
   movedDuringAction,
-  watchMovement,
   alignWindowsPointer,
   typeWindowsText,
 } = require("./input-guard");
@@ -174,10 +192,59 @@ let config = {},
   configPath,
   shortcut,
   barReady = false,
-  startedAtLogin = false;
+  startedAtLogin = false,
+  manualHide = false,
+  manualStop = false,
+  voiceWanted = false,
+  mobileBridge = null,
+  lastStatus = "",
+  lastReply = "";
+const fatalVoiceError =
+  /Add a|Check your .*key|rate limit|credits|Sign in with ChatGPT|Codex CLI|Microphone|permission/i;
+function logError(kind, detail) {
+  try {
+    const file = path.join(app.getPath("userData"), "rem-errors.log");
+    const text =
+      detail instanceof Error
+        ? detail.stack || detail.message
+        : typeof detail === "string"
+          ? detail
+          : JSON.stringify(detail);
+    fs.appendFileSync(
+      file,
+      `[${new Date().toISOString()}] ${kind}: ${String(text || "").slice(0, 1200)}\n`,
+    );
+  } catch {}
+}
+process.on("uncaughtException", (err) => logError("uncaughtException", err));
+process.on("unhandledRejection", (err) => logError("unhandledRejection", err));
+function resumeAutoListen(delayMs = 200) {
+  if (
+    config.stayOn === false ||
+    (!config.autoListen && !voiceWanted) ||
+    manualStop ||
+    manualHide
+  )
+    return;
+  setTimeout(() => {
+    if (
+      !voice &&
+      !busy &&
+      !manualStop &&
+      !manualHide &&
+      bar &&
+      !bar.isDestroyed()
+    )
+      ui("autoListen", voiceWanted || !!config.autoListen);
+  }, delayMs).unref?.();
+}
 const ui = (name, data) =>
   bar && !bar.isDestroyed() && bar.webContents.send("ui", name, data);
-const status = (text) => ui("status", text);
+const status = (text) => {
+  lastStatus = String(text || "");
+  ui("status", text);
+  mobileBridge?.pushState({ lastStatus, busy, voice });
+};
 const primary = () => screen.getPrimaryDisplay();
 // On GNOME the person picks which display to share.
 const shared = () => {
@@ -286,7 +353,7 @@ const updates = new Updates({
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   progress: (text) => {
-    tray?.setToolTip(text || (voice ? listeningTip() : "Opensky"));
+    tray?.setToolTip(text || (voice ? listeningTip() : "REM"));
     ui("updateProgress", text);
   },
 });
@@ -297,6 +364,118 @@ setupHandler("pointerMode", (_, mode) => {
   const next = { ...config, pointerMode: mode };
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
+});
+const themeAliases = {
+  normal: "normal",
+  bw: "normal",
+  monochrome: "normal",
+  "black and white": "normal",
+  "black & white": "normal",
+  rem: "normal",
+  naruto: "naruto",
+  naru: "naruto",
+  sasuke: "sasuke",
+  sasu: "sasuke",
+  itachi: "itachi",
+  ita: "itachi",
+  hinata: "hinata",
+  hina: "hinata",
+  kakashi: "kakashi",
+  kaka: "kakashi",
+  sakura: "sakura",
+  saku: "sakura",
+};
+function personaName() {
+  return characterThemes[normalizeTheme(config.theme)].name;
+}
+function parseThemeCommand(input) {
+  const s = String(input || "")
+    .trim()
+    .toLowerCase();
+  const keyPat = "(?:black\\s*(?:&|and)\\s*white|[a-z]+)";
+  const m = new RegExp(
+    `^(?:(?:hey\\s+\\w+,?\\s+)?(?:theme|use|switch\\s+to|set\\s+theme(?:\\s+to)?)\\s+(${keyPat})|(${keyPat})\\s+(?:theme|mode))$`,
+    "i",
+  ).exec(s);
+  const key = m?.[1]?.replace(/\s+/g, " ") || m?.[2]?.replace(/\s+/g, " ");
+  return key && Object.hasOwn(themeAliases, key) ? themeAliases[key] : null;
+}
+function syncTrayMenu() {
+  const name = personaName();
+  if (bar && !bar.isDestroyed()) bar.setTitle(name);
+  if (!tray) return;
+  tray.setToolTip(busy ? name + " · Working" : voice ? listeningTip() : name);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Show " + name, click: show },
+      { label: tr("Stop"), click: () => stop() },
+      {
+        label: tr("Check for Updates…"),
+        visible: !waylandOnly,
+        click: () => updates.check(),
+      },
+      { type: "separator" },
+      { label: "Quit " + name, click: () => app.quit() },
+    ]),
+  );
+}
+setupHandler("theme", (_, raw) => {
+  const theme = normalizeTheme(raw);
+  const next = { ...config, theme };
+  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  config = next;
+  syncTrayMenu();
+  mobileBridge?.pushState({ theme });
+  return theme;
+});
+async function formatBridgeInfo(action = "info", arg) {
+  if (!mobileBridge) return { available: false };
+  const info = await mobileBridge[action](arg);
+  const origin =
+    info.tailscaleFunnelUrl ||
+    info.tailscaleMagicUrl ||
+    info.tailscaleUrl ||
+    info.tunnelUrl ||
+    info.lanUrl ||
+    "";
+  const pairUrl = origin
+    ? `${origin}/#pair=${encodeURIComponent(info.pairToken)}`
+    : "";
+  return {
+    available: true,
+    ...info,
+    pairUrl,
+    qrSvg: pairUrl ? qrSvg(pairUrl) : "",
+  };
+}
+setupHandler("bridgeInfo", () => formatBridgeInfo("info"));
+setupHandler("bridgeRotate", (_, customPin) =>
+  formatBridgeInfo("rotate", customPin),
+);
+setupHandler("bridgeRefreshTunnel", async () => {
+  await mobileBridge?.refreshTunnel();
+  await delay(800);
+  return formatBridgeInfo("info");
+});
+setupHandler("animations", (_, level) => {
+  if (!animationLevels.includes(level)) throw Error("Unknown animation level.");
+  const next = { ...config, animations: level };
+  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  config = next;
+  return level;
+});
+setupHandler("appearance", (_, raw) => {
+  const appearance = normalizeAppearance(raw);
+  const next = { ...config, ...appearance };
+  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  config = next;
+  return appearance;
+});
+setupHandler("stayOn", (_, enabled) => {
+  const next = { ...config, stayOn: enabled === true };
+  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  config = next;
+  return next.stayOn;
 });
 setupHandler("startAtLogin", (_, enabled) => {
   if (typeof enabled !== "boolean") throw Error("Choose on or off.");
@@ -345,6 +524,12 @@ function settings() {
     startAtLoginError: loginStatus.error,
     startedAtLogin,
     autoListen: !!config.autoListen,
+    stayOn: config.stayOn !== false,
+    theme: normalizeTheme(config.theme),
+    animations: animationLevels.includes(config.animations)
+      ? config.animations
+      : "high",
+    ...normalizeAppearance(config),
     localVoice: !!config.localVoice,
     onboarded: !!config.onboarded,
     platform: process.platform,
@@ -417,6 +602,8 @@ function position(height) {
 }
 async function show() {
   if (!bar || bar.isDestroyed()) return;
+  manualHide = false;
+  manualStop = false;
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) {
     if (waylandOnly) {
@@ -430,6 +617,7 @@ async function show() {
   bar.show();
   bar.focus();
   ui("focus");
+  mobileBridge?.pushState({ barVisible: true });
   if (waylandOnly && previous?.error) status(tr(previous.error.message));
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
@@ -460,6 +648,15 @@ async function testSharing() {
     }
   }
 }
+function releaseFocus() {
+  if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
+  if (previous) driver.focus?.(previous);
+  if (bar.isFocused()) bar.blur();
+  if (bar.isFocused()) {
+    bar.hide();
+    bar.showInactive();
+  }
+}
 async function release() {
   await share();
   if (!bar || bar.isDestroyed()) return;
@@ -477,14 +674,15 @@ async function release() {
     if (driver.gnome) await driver.release();
     return;
   }
-  bar.blur();
-  if (previous) driver.focus?.(previous);
+  releaseFocus();
 }
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
       const now = Date.now();
       if (now - escapeTime < 1000) {
+        manualHide = true;
+        manualStop = true;
         stop();
         bar.hide();
       } else {
@@ -507,6 +705,18 @@ function clearOverlay() {
     overlay.webContents.send("clear");
   }
 }
+const antiGravity = createAntiGravityBridge({
+  onRender(orbs) {
+    if (!overlay || overlay.isDestroyed()) return;
+    if (orbs.length) {
+      if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
+      overlay.showInactive();
+      overlay.webContents.send("mark", { action: "antigravity", orbs });
+    } else {
+      overlay.webContents.send("mark", { action: "antigravity", orbs: [] });
+    }
+  },
+});
 function cancel() {
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active);
@@ -529,26 +739,36 @@ function stop(message = "") {
   closeLabelWorker();
   voice = busy = false;
   visibility?.restore();
-  tray?.setToolTip("Opensky");
+  tray?.setToolTip("REM");
   globalShortcut.unregister("Escape");
   ui("reset");
   status(message);
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? tr("Opensky · Sharing screen and microphone")
-    : tr("Opensky · Listening");
+    ? tr("REM · Sharing screen and microphone")
+    : tr("REM · Listening");
 }
 function finish(message) {
   if (guard.unverified)
     message = tr("No visible change. Check the result before continuing.");
   guard.reset(numbers.active);
   visibility?.restore();
-  tray?.setToolTip(voice ? listeningTip() : "Opensky");
+  if (!manualHide && bar && !bar.isDestroyed() && !bar.isVisible())
+    bar.showInactive();
+  tray?.setToolTip(voice ? listeningTip() : "REM");
   disarm();
+  if (message) lastReply = String(message);
   busy = false;
   status(message);
   ui("busy", false);
+  mobileBridge?.pushState({
+    lastReply,
+    lastStatus: String(message || ""),
+    busy: false,
+    voice,
+    barVisible: Boolean(bar && !bar.isDestroyed() && bar.isVisible()),
+  });
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
     ui("release");
@@ -557,6 +777,7 @@ function finish(message) {
       live?.close();
       live = null;
     }, 90000);
+    resumeAutoListen(150);
   }
 }
 // Only monitor physical input while a model is deciding what to do.
@@ -569,7 +790,8 @@ function disarm() {
 }
 function arm() {
   disarm();
-  const moved = watchMovement(config.pointerMode);
+  const armedAt = performance.now();
+  let baseline;
   let reading = false;
   const id = (monitor = setInterval(
     async () => {
@@ -586,7 +808,14 @@ function arm() {
       }
       if (id !== monitor) return;
       if (bar.isDestroyed()) return disarm();
-      if (moved(current) || driver.typing() || bar.isFocused()) {
+      if (performance.now() - armedAt < 180) {
+        baseline = current;
+        return;
+      }
+      baseline ||= current;
+      const moved =
+        Math.hypot(current.x - baseline.x, current.y - baseline.y) > 48;
+      if (moved || driver.typing() || bar.isFocused()) {
         live?.interrupt();
         finish(tr("Paused · You took control"));
       }
@@ -660,8 +889,46 @@ async function openProgram(name) {
     return;
   }
   if (linux) return driver.launch(name);
+  if (process.platform === "win32" && name === "chrome") {
+    for (const root of [
+      process.env.ProgramFiles,
+      process.env["ProgramFiles(x86)"],
+      process.env.LOCALAPPDATA,
+    ]) {
+      if (!root) continue;
+      const candidate = path.join(
+        root,
+        "Google",
+        "Chrome",
+        "Application",
+        "chrome.exe",
+      );
+      if (fs.existsSync(candidate)) {
+        const child = require("node:child_process").spawn(candidate, [], {
+          detached: true,
+          stdio: "ignore",
+          shell: false,
+        });
+        child.unref();
+        return;
+      }
+    }
+    try {
+      return await openDynamicWindowsApp("google chrome", (target) =>
+        shell.openPath(target),
+      );
+    } catch {
+      try {
+        return await openWindowsApp("edge");
+      } catch {
+        return shell.openExternal("https://www.google.com");
+      }
+    }
+  }
   if (process.platform === "win32" && windowsApps.includes(name))
     return openWindowsApp(name);
+  if (process.platform === "win32" && !Object.hasOwn(programs, name))
+    return openDynamicWindowsApp(name, (target) => shell.openPath(target));
   const target = programs[name][mac ? 0 : 1];
   if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
   else if (target.endsWith(".exe"))
@@ -783,7 +1050,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (token !== epoch) return;
       const file = path.join(
         app.getPath("videos"),
-        "Opensky-" + Date.now() + ".webm",
+        "REM-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
       result = localOnly
@@ -949,9 +1216,12 @@ function connect() {
   }[mode];
   let settled;
   function prepare() {
-    if (!reviewing() && visibility.park()) {
-      tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
-      settled = delay(55);
+    if (!reviewing()) {
+      if (process.platform === "win32" && voice) releaseFocus();
+      if (visibility.park()) {
+        tray.setToolTip(voice ? listeningTip() : tr("REM · Working"));
+        settled = delay(55);
+      }
     }
   }
   return (live = new Client(key, {
@@ -986,6 +1256,9 @@ function connect() {
     done: finish,
     preview: () => visibility?.restore(),
     error: (message) => {
+      logError("liveError", message);
+      const wasVoice = voice || voiceWanted;
+      if (fatalVoiceError.test(message)) voiceWanted = false;
       stop(message);
       if (
         mode === "chatgpt" &&
@@ -994,6 +1267,7 @@ function connect() {
         )
       )
         ui("reconnect");
+      if (wasVoice && !fatalVoiceError.test(message)) resumeAutoListen(800);
     },
     status: (text) => {
       busy = true;
@@ -1051,6 +1325,11 @@ setupHandler("save", (_, prefs) => {
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
   stop();
+  mobileBridge?.pushState({
+    provider: provider(),
+    model: modelSettings(config, providerEnv)[provider()] || "",
+    theme: normalizeTheme(config.theme),
+  });
   return settings();
 });
 ipcMain.on("resize", (event, height, settings) => {
@@ -1065,19 +1344,32 @@ ipcMain.on("resize", (event, height, settings) => {
   showingSettings = settings;
   position(height);
 });
-ipcMain.on("stop", () => stop());
+ipcMain.on("stop", () => {
+  manualStop = true;
+  voiceWanted = false;
+  stop();
+});
 ipcMain.on("quit", (event) => {
+  voiceWanted = false;
   if (event.sender === bar?.webContents) app.quit();
 });
 ipcMain.on("hide", () => {
+  manualHide = true;
+  manualStop = true;
+  voiceWanted = false;
   stop();
   if (!bar.isDestroyed()) bar.hide();
+  mobileBridge?.pushState({ barVisible: false, voice: false, busy: false });
 });
 ipcMain.on("audio", (_, bytes) => {
   if (voice && !reviewing()) live?.audio(bytes);
 });
 ipcMain.handle("voice", async (_, automatic = false) => {
   if (waylandOnly) throw Error(tr(localOnlyMessage));
+  if (!automatic) {
+    manualStop = false;
+    voiceWanted = true;
+  }
   const requested = epoch;
   if (
     ([
@@ -1137,6 +1429,11 @@ ipcMain.handle("voice", async (_, automatic = false) => {
   if (requested !== epoch) return;
   voice = true;
   ui("busy", false);
+  mobileBridge?.pushState({
+    voice: true,
+    busy: false,
+    barVisible: Boolean(bar && !bar.isDestroyed() && bar.isVisible()),
+  });
   tray.setToolTip(listeningTip());
   watchEscape();
   status(tr("Listening…"));
@@ -1213,7 +1510,7 @@ async function waylandCommand(event, input) {
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;
-      if (!previous) throw Error("Focus a window before opening Opensky.");
+      if (!previous) throw Error("Focus a window before opening REM.");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
           throw Error("Paused · The target changed. Ask again.");
@@ -1245,9 +1542,42 @@ async function waitInputRelease(token) {
       ),
   });
 }
-ipcMain.on("command", async (event, input) => {
-  if (!input.trim()) return;
-  if (waylandOnly) return waylandCommand(event, input);
+const MEDIA_VK = {
+  mute: 0xad,
+  vol_down: 0xae,
+  vol_up: 0xaf,
+  next_track: 0xb0,
+  prev_track: 0xb1,
+  play_pause: 0xb3,
+};
+async function runCommandText(
+  rawInput,
+  { event = null, fromMobile = false } = {},
+) {
+  const input = String(rawInput || "");
+  if (!input.trim()) return { ok: false, error: "Command cannot be empty." };
+  const nextTheme = parseThemeCommand(input);
+  if (nextTheme) {
+    const next = { ...config, theme: nextTheme };
+    fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+    config = next;
+    syncTrayMenu();
+    ui("theme", nextTheme);
+    mobileBridge?.pushState({ theme: nextTheme });
+    const message = characterThemes[nextTheme].label + " · " + personaName();
+    finish(message);
+    return { ok: true, message };
+  }
+  const agCmd = antiGravity.parseCommand(input);
+  if (agCmd) {
+    const message = tr(antiGravity.execute(agCmd));
+    finish(message);
+    return { ok: true, message };
+  }
+  if (waylandOnly) {
+    if (event) return waylandCommand(event, input);
+    throw Error(tr(localOnlyMessage));
+  }
   const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
@@ -1258,7 +1588,7 @@ ipcMain.on("command", async (event, input) => {
   const saved = isWorkflow(input);
   if (!saved && !step && !configured() && !target) {
     ui("setup", input);
-    return;
+    return { ok: false, error: tr("Configure an AI provider in REM first.") };
   }
   if (live) live.interrupt();
   else cancel();
@@ -1267,36 +1597,47 @@ ipcMain.on("command", async (event, input) => {
   const token = epoch;
   busy = true;
   ui("busy", true);
+  mobileBridge?.pushState({ busy: true, lastStatus: tr("Working…") });
   try {
     // Only grant a release window to Enter already held at submission.
     // A button submit or a later keypress must use the normal input guard.
-    const enterHeld = driver.enterHeld?.();
+    const enterHeld = !fromMobile && driver.enterHeld?.();
+    if (fromMobile && bar && !bar.isDestroyed() && bar.isFocused())
+      releaseFocus();
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     if (command === undefined || !compositor) await release();
-    if (token !== epoch) return;
+    if (token !== epoch) return { ok: false, error: "Cancelled" };
     if (enterHeld) {
       await waitInputRelease(token);
-      if (token !== epoch) return;
+      if (token !== epoch) return { ok: false, error: "Cancelled" };
     }
 
     if (saved) {
       await delay(35);
-      if (token !== epoch) return;
+      if (token !== epoch) return { ok: false, error: "Cancelled" };
       const { signal } = guard;
-      const result = await runWorkflow(input, false);
-      if (token === epoch && !signal.aborted) finish(result);
+      const run = runWorkflow(input, false).then((result) => {
+        if (token === epoch && !signal.aborted) finish(result);
+      });
+      if (fromMobile)
+        return { ok: true, started: true, message: "Workflow started" };
+      await run;
+      return { ok: true };
     } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
-      if (token !== epoch) return;
+      if (token !== epoch) return { ok: false, error: "Cancelled" };
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
           : await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
-        finish(result || tr("Done"));
+        const msg = result || tr("Done");
+        finish(msg);
+        return { ok: true, message: msg };
       }
+      return { ok: false, error: "Cancelled" };
     } else {
       if (target) {
         arm();
@@ -1304,26 +1645,146 @@ ipcMain.on("command", async (event, input) => {
       }
       if (await guard.point(input, config.language)) {
         if (token === epoch) finish(tr("Marked"));
-        return;
+        return { ok: true, message: tr("Marked") };
       }
-      if (token !== epoch) return;
+      if (token !== epoch) return { ok: false, error: "Cancelled" };
       if (!configured()) {
-        finish(tr("Couldn’t match a control in the active window."));
+        const msg = tr("Couldn’t match a control in the active window.");
+        finish(msg);
         ui("setup", input);
-        return;
+        return { ok: false, error: msg };
       }
       const client = connect();
       const request = client.ask(input);
       // Realtime starts its own epoch synchronously inside ask().
       const requestEpoch = epoch;
-      await request.catch((e) => {
+      const settled = request.catch((e) => {
         if (requestEpoch === epoch) client.fail(e.message);
       });
+      if (fromMobile)
+        return { ok: true, started: true, message: "Running via AI" };
+      await settled;
+      return { ok: true };
     }
   } catch (e) {
-    if (token === epoch) stop(e.message);
+    if (token === epoch) {
+      if (voice) finish(tr(e.message));
+      else stop(e.message);
+    }
+    return { ok: false, error: e.message };
   }
-});
+}
+async function handleBridgeRequest(action, payload = {}) {
+  switch (action) {
+    case "power": {
+      const sub = payload.action;
+      if (sub === "show") {
+        await show();
+        mobileBridge?.pushState({ barVisible: true });
+        return { ok: true, barVisible: true };
+      }
+      if (sub === "hide") {
+        manualHide = true;
+        manualStop = true;
+        voiceWanted = false;
+        stop();
+        if (bar && !bar.isDestroyed()) bar.hide();
+        mobileBridge?.pushState({
+          barVisible: false,
+          voice: false,
+          busy: false,
+        });
+        return { ok: true, barVisible: false };
+      }
+      if (sub === "off") {
+        voiceWanted = false;
+        setImmediate(() => app.quit());
+        return { ok: true, quitting: true };
+      }
+      throw Error("Unknown power action.");
+    }
+    case "command": {
+      const res = await runCommandText(payload.text, { fromMobile: true });
+      if (res?.ok === false) throw Error(res.error || "Command failed.");
+      return res;
+    }
+    case "voice": {
+      const sub = payload.action || "toggle";
+      const wantOn = sub === "start" || (sub === "toggle" && !voice);
+      if (wantOn) {
+        if (waylandOnly) throw Error(tr(localOnlyMessage));
+        manualStop = false;
+        manualHide = false;
+        voiceWanted = true;
+        if (bar && !bar.isDestroyed()) {
+          if (!bar.isVisible()) bar.showInactive();
+          ui("autoListen", { force: true });
+        }
+        return { ok: true, voiceWanted: true };
+      }
+      manualStop = true;
+      voiceWanted = false;
+      stop();
+      return { ok: true, voice: false };
+    }
+    case "theme": {
+      const theme = normalizeTheme(payload.theme);
+      const next = { ...config, theme };
+      fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+      config = next;
+      syncTrayMenu();
+      ui("theme", theme);
+      mobileBridge?.pushState({ theme });
+      const message = characterThemes[theme].label + " · " + personaName();
+      finish(message);
+      return { ok: true, theme, message };
+    }
+    case "quick": {
+      const qAction = String(payload.action || "");
+      if (qAction === "open_youtube") {
+        await shell.openExternal("https://www.youtube.com");
+        finish("Opened YouTube");
+        return { ok: true, message: "Opened YouTube" };
+      }
+      if (qAction === "youtube_search") {
+        const q = String(payload.query || "").trim();
+        const url = q
+          ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`
+          : "https://www.youtube.com";
+        await shell.openExternal(url);
+        const msg = q ? `Searching YouTube: ${q}` : "Opened YouTube";
+        finish(msg);
+        return { ok: true, message: msg };
+      }
+      if (Object.hasOwn(MEDIA_VK, qAction)) {
+        if (
+          typeof driver.mediaKey === "function" &&
+          driver.mediaKey(MEDIA_VK[qAction])
+        ) {
+          const msg = "Media · " + qAction.replaceAll("_", " ");
+          finish(msg);
+          return { ok: true, message: msg };
+        }
+        throw Error("Media keys require Windows desktop input.");
+      }
+      if (qAction === "screenshot")
+        return runCommandText("screenshot", { fromMobile: true });
+      if (qAction === "pulse")
+        return runCommandText("antigravity pulse", { fromMobile: true });
+      if (qAction === "release_gravity")
+        return runCommandText("antigravity off", { fromMobile: true });
+      throw Error("Unknown quick action.");
+    }
+    case "screen": {
+      if (!bar || bar.isDestroyed()) throw Error("Screen capture unavailable.");
+      const image = await media("frame");
+      return { image };
+    }
+    default:
+      throw Error("Unknown bridge action.");
+  }
+}
+ipcMain.on("command", (event, input) => runCommandText(input, { event }));
 function windowFor(file, options) {
   const win = new BrowserWindow({
     frame: false,
@@ -1349,6 +1810,15 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  mobileBridge?.pushState({
+    remRunning: false,
+    barVisible: false,
+    busy: false,
+    voice: false,
+  });
+  mobileBridge?.stop();
+  mobileBridge = null;
+  antiGravity.dispose();
   numbers.clear();
   guard.reset();
   epoch++;
@@ -1380,6 +1850,12 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    if (process.platform === "win32" && !waylandOnly) {
+      enableDynamicApps();
+      discoverWindowsApps()
+        .then((entries) => enableDynamicApps([...entries.keys()]))
+        .catch(() => {});
+    }
     startedAtLogin = login.launchedAtLogin();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
@@ -1462,8 +1938,16 @@ else
       });
     const toggle = () => {
       if (bar.isFocused()) {
+        manualHide = true;
+        manualStop = true;
+        voiceWanted = false;
         stop();
         bar.hide();
+        mobileBridge?.pushState({
+          barVisible: false,
+          voice: false,
+          busy: false,
+        });
       } else show();
     };
     // XWayland only sees keys while one of its own windows has focus, so a
@@ -1481,21 +1965,26 @@ else
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
         .resize({ width: 18, height: 18 }),
     );
-    tray.setToolTip("Opensky");
-    tray.setContextMenu(
-      Menu.buildFromTemplate([
-        { label: tr("Show Opensky"), click: show },
-        { label: tr("Stop"), click: () => stop() },
-        {
-          label: tr("Check for Updates…"),
-          visible: !waylandOnly,
-          click: () => updates.check(),
-        },
-        { type: "separator" },
-        { label: tr("Quit Opensky"), click: () => app.quit() },
-      ]),
-    );
+    syncTrayMenu();
     tray.on("click", show);
+    if (!waylandOnly) {
+      mobileBridge = createBridgeClient({
+        userData: app.getPath("userData"),
+        getState: () => ({
+          remRunning: true,
+          barVisible: Boolean(bar && !bar.isDestroyed() && bar.isVisible()),
+          theme: normalizeTheme(config.theme),
+          provider: provider(),
+          model: modelSettings(config, providerEnv)[provider()] || "",
+          busy,
+          voice,
+          lastStatus,
+          lastReply,
+        }),
+        onRequest: handleBridgeRequest,
+      });
+      mobileBridge.start();
+    }
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
@@ -1529,6 +2018,26 @@ else
     bar.on("closed", () => {
       cleanup();
       app.quit();
+    });
+    app.on("render-process-gone", (_e, webContents, details) => {
+      logError("render-process-gone", details);
+      if (
+        bar &&
+        !bar.isDestroyed() &&
+        webContents === bar.webContents &&
+        details.reason !== "clean-exit"
+      ) {
+        stop();
+        bar.loadFile(path.join(__dirname, "bar.html"));
+      }
+    });
+    app.on("child-process-gone", (_e, details) => {
+      if (details.reason === "clean-exit") return;
+      logError("child-process-gone", details);
+      if (voice || voiceWanted) {
+        stop(tr("Audio or graphics process restarted. Reconnecting…"));
+        resumeAutoListen(600);
+      }
     });
   });
 app.on("will-quit", () => {

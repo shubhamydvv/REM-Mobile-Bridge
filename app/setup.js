@@ -187,11 +187,115 @@ function capabilities() {
     $("speed").value = prefs.speed;
   refreshVoice();
 }
+const characterPersonas = {
+  normal: { name: "REM", seal: "", accent: "#ffffff" },
+  naruto: { name: "Naru", seal: "狐", accent: "#ff8500" },
+  sasuke: { name: "Sasu", seal: "雷", accent: "#9333ea" },
+  itachi: { name: "Ita", seal: "写", accent: "#ff1e42" },
+  hinata: { name: "Hina", seal: "白", accent: "#38bdf8" },
+  kakashi: { name: "Kaka", seal: "忍", accent: "#38bdf8" },
+  sakura: { name: "Saku", seal: "桜", accent: "#f43f8e" },
+};
+let rootTheme = "itachi";
+function personaName(theme = rootTheme) {
+  return characterPersonas[theme]?.name || "Ita";
+}
+function clampPct(value, min, max, fallback) {
+  if (value === null || value === undefined || value === "") return fallback;
+  const num = Number(value);
+  return Number.isFinite(num)
+    ? Math.min(max, Math.max(min, Math.round(num)))
+    : fallback;
+}
+function applyAppearance(theme = "itachi", fx = "high", style = prefs) {
+  rootTheme = Object.hasOwn(characterPersonas, theme) ? theme : "itachi";
+  const persona = characterPersonas[rootTheme];
+  const rootStyle = document.documentElement.style;
+  document.documentElement.dataset.theme = rootTheme;
+  document.documentElement.dataset.fx = fx || "high";
+  const brightness = clampPct(style?.bgBrightness, 80, 200, 140);
+  const saturation = clampPct(style?.bgSaturation, 80, 240, 170);
+  const contrast = clampPct(style?.bgContrast, 90, 150, 115);
+  const accentHex = /^#[0-9a-f]{6}$/i.test(String(style?.customAccent || ""))
+    ? String(style.customAccent).toLowerCase()
+    : "";
+  rootStyle.setProperty("--bg-brightness", (brightness / 100).toFixed(2));
+  rootStyle.setProperty("--bg-saturation", (saturation / 100).toFixed(2));
+  rootStyle.setProperty("--bg-contrast", (contrast / 100).toFixed(2));
+  const customProps = [
+    "--accent",
+    "--accent-2",
+    "--blue",
+    "--line",
+    "--glow",
+    "--glow-2",
+    "--chakra-grad",
+    "--cmd-tint",
+  ];
+  if (accentHex) {
+    rootStyle.setProperty("--accent", accentHex);
+    rootStyle.setProperty("--accent-2", accentHex);
+    rootStyle.setProperty("--blue", accentHex);
+    rootStyle.setProperty("--line", `${accentHex}bf`);
+    rootStyle.setProperty("--glow", `${accentHex}cc`);
+    rootStyle.setProperty("--glow-2", `${accentHex}80`);
+    rootStyle.setProperty(
+      "--chakra-grad",
+      `linear-gradient(135deg, ${accentHex}, #ffffff55 55%, ${accentHex})`,
+    );
+    rootStyle.setProperty(
+      "--cmd-tint",
+      `radial-gradient(circle at 50% 50%, ${accentHex}24, ${accentHex}44)`,
+    );
+  } else {
+    for (const prop of customProps) rootStyle.removeProperty(prop);
+  }
+  if ($("bgBrightness")) $("bgBrightness").value = String(brightness);
+  if ($("bgBrightnessValue"))
+    $("bgBrightnessValue").textContent = `${brightness}%`;
+  if ($("bgSaturation")) $("bgSaturation").value = String(saturation);
+  if ($("bgSaturationValue"))
+    $("bgSaturationValue").textContent = `${saturation}%`;
+  if ($("bgContrast")) $("bgContrast").value = String(contrast);
+  if ($("bgContrastValue")) $("bgContrastValue").textContent = `${contrast}%`;
+  if ($("customAccent"))
+    $("customAccent").value = accentHex || persona.accent || "#38bdf8";
+  document.title = persona.name;
+  defaultPrompt = "Ask " + persona.name + "…";
+  if (!wording) hint = defaultPrompt;
+  preview(spoken);
+  const logo = $("command")?.querySelector("img");
+  if (logo) {
+    logo.alt = persona.name;
+    logo.title = "Drag to move " + persona.name;
+  }
+  const seal = document.querySelector(".kanji-seal");
+  if (seal) seal.textContent = persona.seal;
+  if ($("showLabel")) $("showLabel").textContent = "Show " + persona.name;
+  if ($("quit")) $("quit").textContent = "Quit " + persona.name;
+  if ($("appVersion") && prefs?.version)
+    $("appVersion").textContent = persona.name + " " + prefs.version;
+  if ($("title") && !$("settings")?.hidden)
+    $("title").textContent = first
+      ? "Welcome to " + persona.name
+      : persona.name + " settings";
+  if ($("subtitle"))
+    $("subtitle").textContent = first
+      ? tr("Choose a connection, then check access.")
+      : tr(
+          rootTheme === "normal"
+            ? "AI desktop assistant"
+            : "Shinobi AI desktop assistant",
+        );
+  if ($("preferences"))
+    $("preferences").placeholder =
+      "How should " + persona.name + " work with you?";
+}
 let customRoot = "";
 function updateCustomRoot() {
   const cred = prefs.credentials.custom;
   let root = "";
-  let hint = tr("Use HTTPS or a local server. Opensky adds /chat/completions.");
+  let hint = tr("Use HTTPS or a local server. REM adds /chat/completions.");
   try {
     root = normalizeBaseUrl($("baseUrl").value);
   } catch (error) {
@@ -245,7 +349,7 @@ function refreshVoice() {
       )
     : selected() === "minicpm"
       ? tr(
-          "Starts streaming mic audio and screen images to the local MiniCPM server when Opensky opens.",
+          "Starts streaming mic audio and screen images to the local MiniCPM server when REM opens.",
         )
       : usesWhisper()
         ? tr(
@@ -253,7 +357,7 @@ function refreshVoice() {
           )
         : live
           ? tr(
-              "Opening Opensky will stream your mic and primary screen to {provider} until you stop. API charges may apply.",
+              "Opening REM will stream your mic and primary screen to {provider} until you stop. API charges may apply.",
               {
                 provider:
                   selected() === "gemini"
@@ -262,11 +366,9 @@ function refreshVoice() {
               },
             )
           : selected() === "api"
-            ? tr(
-                "Starts streaming microphone audio to OpenAI when Opensky opens.",
-              )
+            ? tr("Starts streaming microphone audio to OpenAI when REM opens.")
             : tr(
-                "Starts the microphone when Opensky opens. Spoken commands and screen images go to {provider}.",
+                "Starts the microphone when REM opens. Spoken commands and screen images go to {provider}.",
                 { provider: names[selected()] },
               );
   buttons();
@@ -614,7 +716,7 @@ async function checkPermission(name) {
         error: message(e),
       }) +
         (prefs.platform === "darwin"
-          ? tr(" After granting access, quit and reopen Opensky.")
+          ? tr(" After granting access, quit and reopen REM.")
           : ""),
     );
   }
@@ -682,16 +784,24 @@ async function openSettings(saved, reconnect = false) {
   prefs = saved || (await sky.invoke("settings"));
   tested.clear();
   first = !prefs.onboarded;
-  $("title").textContent = first
-    ? tr("Welcome to Opensky")
-    : tr("Opensky settings");
+  const pName = personaName(prefs.theme);
+  $("title").textContent = first ? "Welcome to " + pName : pName + " settings";
   $("subtitle").textContent = first
     ? tr("Choose a connection, then check access.")
-    : tr("Manage your connection and desktop access.");
+    : tr(
+        prefs.theme === "normal"
+          ? "AI desktop assistant"
+          : "Shinobi AI desktop assistant",
+      );
   $("command").hidden = $("identity").hidden = true;
   $("settings").hidden = false;
-  $("quit").textContent = tr("Quit Opensky");
+  $("quit").textContent = "Quit " + pName;
+  if ($("showLabel")) $("showLabel").textContent = "Show " + pName;
   $("shortcut").textContent = prefs.shortcut;
+  $("theme").value = prefs.theme || "itachi";
+  $("animations").value = prefs.animations || "high";
+  applyAppearance(prefs.theme, prefs.animations, prefs);
+  $("stayOn").checked = prefs.stayOn !== false;
   $("startAtLogin").checked = !!prefs.startAtLogin;
   $("startAtLogin").disabled =
     !prefs.startAtLoginAvailable || !!prefs.startAtLoginError;
@@ -699,7 +809,7 @@ async function openSettings(saved, reconnect = false) {
   $("loginError").hidden = !prefs.startAtLoginError;
   $("loginError").textContent = prefs.startAtLoginError || "";
   $("pointerMode").value = prefs.pointerMode;
-  $("appVersion").textContent = "Opensky " + prefs.version;
+  $("appVersion").textContent = pName + " " + prefs.version;
   $("updateRow").hidden = !prefs.packaged;
   $("automaticUpdates").checked = prefs.automaticUpdates;
   $("provider").value = prefs.provider;
@@ -711,6 +821,7 @@ async function openSettings(saved, reconnect = false) {
   $("autoListen").checked = prefs.autoListen;
   tabs("Connection");
   resizeBar();
+  refreshBridgePanel();
   await loadProvider(false, first || reconnect);
 }
 $("back").onclick = closeSettings;
@@ -779,7 +890,11 @@ async function save(listen) {
       reviewMode: $("reviewMode").value,
       shareControls: !$("controlOptions").hidden && $("shareControls").checked,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
+      stayOn: $("stayOn").checked,
+      theme: $("theme").value,
+      animations: $("animations").value,
     });
+    applyAppearance(prefs.theme, prefs.animations);
     applyLanguage(prefs);
     $("reviewMode").value = prefs.reviewMode;
     closeSettings();
@@ -803,6 +918,7 @@ sky
   .invoke("settings")
   .then(async (saved) => {
     prefs = saved;
+    applyAppearance(saved.theme, saved.animations, saved);
     setUiLanguage(saved.locale);
     applyLanguage(saved);
     if (saved.wayland) {
@@ -858,6 +974,183 @@ $("startAtLogin").onchange = async () => {
     toggle.disabled = false;
   }
 };
+$("theme").onchange = async () => {
+  const value = $("theme").value;
+  applyAppearance(value, $("animations").value, prefs);
+  try {
+    prefs.theme = await sky.invoke("theme", value);
+  } catch (e) {
+    warning(message(e));
+  }
+};
+$("animations").onchange = async () => {
+  const value = $("animations").value;
+  applyAppearance($("theme").value, value, prefs);
+  try {
+    prefs.animations = await sky.invoke("animations", value);
+  } catch (e) {
+    warning(message(e));
+  }
+};
+function currentCustomStyle() {
+  return {
+    bgBrightness: Number($("bgBrightness")?.value || 140),
+    bgSaturation: Number($("bgSaturation")?.value || 170),
+    bgContrast: Number($("bgContrast")?.value || 115),
+    customAccent: prefs?.customAccent || "",
+  };
+}
+async function persistStyle(nextStyle) {
+  applyAppearance($("theme").value, $("animations").value, nextStyle);
+  try {
+    const saved = await sky.invoke("appearance", nextStyle);
+    if (prefs) Object.assign(prefs, saved);
+  } catch (e) {
+    warning(message(e));
+  }
+}
+for (const id of ["bgBrightness", "bgSaturation", "bgContrast"]) {
+  $(id).oninput = () =>
+    applyAppearance(
+      $("theme").value,
+      $("animations").value,
+      currentCustomStyle(),
+    );
+  $(id).onchange = () => persistStyle(currentCustomStyle());
+}
+$("customAccent").oninput = () => {
+  const style = {
+    ...currentCustomStyle(),
+    customAccent: $("customAccent").value,
+  };
+  if (prefs) prefs.customAccent = style.customAccent;
+  applyAppearance($("theme").value, $("animations").value, style);
+};
+$("customAccent").onchange = () =>
+  persistStyle({
+    ...currentCustomStyle(),
+    customAccent: $("customAccent").value,
+  });
+$("resetStyle").onclick = () =>
+  persistStyle({
+    bgBrightness: 140,
+    bgSaturation: 170,
+    bgContrast: 115,
+    customAccent: "",
+  });
+$("stayOn").onchange = async () => {
+  try {
+    prefs.stayOn = await sky.invoke("stayOn", $("stayOn").checked);
+  } catch (e) {
+    warning(message(e));
+  }
+};
+for (const btn of $("quickJutsu").querySelectorAll("button[data-cmd]")) {
+  btn.onclick = () => {
+    closeSettings();
+    manualStop = false;
+    preview("");
+    sky.send("command", btn.dataset.cmd);
+    refresh();
+  };
+}
+let currentPairUrl = "";
+function renderBridgePanel(info) {
+  if (!$("bridgePanel")) return;
+  if (!info?.available) {
+    if ($("bridgeFixedUrl")) $("bridgeFixedUrl").textContent = "Unavailable";
+    $("bridgeTunnelUrl").textContent = "Unavailable";
+    $("bridgeLanUrl").textContent = "Unavailable";
+    $("bridgePin").textContent = "------";
+    $("bridgeQr").innerHTML = "";
+    currentPairUrl = "";
+    return;
+  }
+  if ($("bridgeFixedUrl")) {
+    $("bridgeFixedUrl").textContent =
+      info.tailscaleFunnelUrl ||
+      info.tailscaleMagicUrl ||
+      info.tailscaleUrl ||
+      (info.tailscaleState === "NeedsLogin"
+        ? "Tailscale installed · Sign in to activate fixed URL"
+        : "Not installed");
+  }
+  $("bridgeTunnelUrl").textContent = info.tunnelUrl
+    ? info.tunnelUrl + (info.tunnelFixed ? " (Fixed)" : " (Quick)")
+    : "Waiting for Cloudflare tunnel…";
+  $("bridgeLanUrl").textContent =
+    info.lanUrl || `http://127.0.0.1:${info.port}`;
+  $("bridgePin").textContent = info.pin || "------";
+  $("bridgeWolNote").textContent = info.wolNote || "";
+  $("bridgeQr").innerHTML = info.qrSvg || "";
+  currentPairUrl = info.pairUrl || "";
+  resizeBar();
+}
+async function refreshBridgePanel() {
+  if (!$("bridgePanel") || prefs?.wayland) return;
+  try {
+    renderBridgePanel(await sky.invoke("bridgeInfo"));
+  } catch {
+    renderBridgePanel(null);
+  }
+}
+if ($("tabOptions")) {
+  const prevClick = $("tabOptions").onclick;
+  $("tabOptions").onclick = (...args) => {
+    prevClick?.(...args);
+    refreshBridgePanel();
+  };
+}
+if ($("bridgeCopyLink")) {
+  $("bridgeCopyLink").onclick = async () => {
+    if (!currentPairUrl) return;
+    try {
+      await navigator.clipboard.writeText(currentPairUrl);
+      const old = $("bridgeCopyLink").textContent;
+      $("bridgeCopyLink").textContent = "Copied";
+      setTimeout(() => ($("bridgeCopyLink").textContent = old), 1500);
+    } catch {}
+  };
+}
+if ($("bridgeRefreshTunnel")) {
+  $("bridgeRefreshTunnel").onclick = async () => {
+    $("bridgeRefreshTunnel").disabled = true;
+    try {
+      renderBridgePanel(await sky.invoke("bridgeRefreshTunnel"));
+    } catch (e) {
+      warning(message(e));
+    } finally {
+      $("bridgeRefreshTunnel").disabled = false;
+    }
+  };
+}
+if ($("bridgeRotatePin")) {
+  $("bridgeRotatePin").onclick = async () => {
+    $("bridgeRotatePin").disabled = true;
+    try {
+      renderBridgePanel(await sky.invoke("bridgeRotate"));
+    } catch (e) {
+      warning(message(e));
+    } finally {
+      $("bridgeRotatePin").disabled = false;
+    }
+  };
+}
+if ($("bridgeSetPin")) {
+  $("bridgeSetPin").onclick = async () => {
+    const val = ($("bridgeCustomPin")?.value || "").trim();
+    $("bridgeSetPin").disabled = true;
+    warning();
+    try {
+      renderBridgePanel(await sky.invoke("bridgeRotate", val));
+      if ($("bridgeCustomPin")) $("bridgeCustomPin").value = "";
+    } catch (e) {
+      warning(message(e));
+    } finally {
+      $("bridgeSetPin").disabled = false;
+    }
+  };
+}
 $("automaticUpdates").onchange = async () => {
   const toggle = $("automaticUpdates");
   toggle.disabled = true;

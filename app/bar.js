@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const input = $("prompt");
-const defaultPrompt = input.placeholder;
+let defaultPrompt = input.placeholder;
 let wording;
 let spoken = "";
 let hint = defaultPrompt;
@@ -15,12 +15,13 @@ function applyLanguage(settings) {
   hint =
     entry?.examples && entry.id !== "en"
       ? "“" + entry.examples[0] + "”"
-      : tr(defaultPrompt);
+      : defaultPrompt;
   preview(spoken);
   refresh();
 }
 let voice = false,
   busy = false,
+  manualStop = false,
   stream,
   context,
   recorder,
@@ -141,7 +142,12 @@ async function startVoice(automatic) {
   voice = true;
   refresh();
   const mic = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    audio: {
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    },
   });
   if (v !== version) {
     mic.getTracks().forEach((t) => t.stop());
@@ -151,10 +157,17 @@ async function startVoice(automatic) {
   stream.getAudioTracks()[0].onended = () => {
     if (stream === mic) sky.send("stop");
   };
-  context = new AudioContext({ sampleRate: session.rate || 24000 });
+  const targetRate = session.rate || 24000;
+  context = new AudioContext({ sampleRate: targetRate });
+  context.onstatechange = () => {
+    if (voice && v === version && context?.state === "suspended")
+      context.resume().catch(() => {});
+  };
   await context.audioWorklet.addModule("audio.js");
   if (v !== version) return;
-  const processor = new AudioWorkletNode(context, "pcm");
+  const processor = new AudioWorkletNode(context, "pcm", {
+    processorOptions: { targetRate },
+  });
   processor.port.onmessage = (e) => {
     if (voice && v === version) sky.send("audio", e.data);
   };
@@ -169,18 +182,25 @@ $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (!$("settings").hidden) return;
   if (input.value.trim()) {
+    manualStop = false;
     preview("");
     sky.send("command", input.value);
     input.value = "";
     refresh();
   } else if (prefs?.wayland) return;
-  else if (voice) sky.send("stop");
-  else await beginVoice();
+  else if (voice) {
+    manualStop = true;
+    sky.send("stop");
+  } else {
+    manualStop = false;
+    await beginVoice();
+  }
 };
 // A second press while voice is still connecting would open another
 // microphone that Stop never releases.
 let starting;
 async function beginVoice(automatic = false) {
+  if (!automatic) manualStop = false;
   if (starting === version) return;
   const requested = (starting = version);
   try {
@@ -199,12 +219,29 @@ async function beginVoice(automatic = false) {
     if (starting === requested) starting = undefined;
   }
 }
-$("stop").onclick = () => sky.send("stop");
+$("stop").onclick = () => {
+  manualStop = true;
+  sky.send("stop");
+};
+let lastEscAt = 0;
 document.onkeydown = (e) => {
   if (e.isComposing) return;
   if (e.key === "Escape") {
     if (!$("settings").hidden) $("back").click();
-    else sky.send("hide");
+    else {
+      const now = Date.now();
+      if (now - lastEscAt < 1000) {
+        manualStop = true;
+        sky.send("hide");
+      } else {
+        manualStop = true;
+        input.value = "";
+        preview("");
+        sky.send("stop");
+        status(tr("Paused · Esc again to hide"));
+      }
+      lastEscAt = now;
+    }
   }
 };
 function capture() {
@@ -245,7 +282,12 @@ async function media(kind, arg, fresh = false) {
   if (kind === "record") {
     const parts = [];
     const blob = await new Promise((resolve, reject) => {
-      recorder = new MediaRecorder(display, { mimeType: "video/webm" });
+      const options = MediaRecorder.isTypeSupported?.("video/webm")
+        ? { mimeType: "video/webm" }
+        : undefined;
+      recorder = options
+        ? new MediaRecorder(display, options)
+        : new MediaRecorder(display);
       const current = recorder;
       current.ondataavailable = (e) => parts.push(e.data);
       current.onerror = () => reject(Error("Recording failed"));
@@ -260,7 +302,7 @@ async function media(kind, arg, fresh = false) {
   const { videoWidth: w, videoHeight: h } = video;
   const c = kind === "crop" ? document.createElement("canvas") : frameCanvas;
   const r = kind === "crop" ? arg : { x: 0, y: 0, w: 1000, h: 1000 };
-  const scale = kind === "crop" ? 1 : Math.min(1, 1440 / Math.max(w, h));
+  const scale = kind === "crop" ? 1 : Math.min(1, 1920 / Math.max(w, h));
   const width = Math.max(1, Math.round(((w * r.w) / 1000) * scale));
   const height = Math.max(1, Math.round(((h * r.h) / 1000) * scale));
   if (c.width !== width) c.width = width;
@@ -276,7 +318,7 @@ async function media(kind, arg, fresh = false) {
     c.width,
     c.height,
   );
-  return kind === "crop" ? c.toDataURL() : c.toDataURL("image/jpeg", 0.78);
+  return kind === "crop" ? c.toDataURL() : c.toDataURL("image/jpeg", 0.86);
 }
 sky.on("ui", async (name, data) => {
   if (name === "updateProgress") {
@@ -315,6 +357,22 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      break;
+    case "autoListen":
+      if (data?.force) manualStop = false;
+      if (
+        !voice &&
+        (data?.force || !manualStop) &&
+        (data === true || data?.force || prefs?.autoListen) &&
+        $("settings").hidden
+      )
+        await beginVoice(!data?.force);
+      break;
+    case "theme":
+      if (prefs) prefs.theme = data;
+      if (typeof applyAppearance === "function")
+        applyAppearance(data, prefs?.animations);
+      if ($("theme")) $("theme").value = data;
       break;
     case "release":
       release();

@@ -20,6 +20,34 @@ const programs = {
 };
 const appNames = [...Object.keys(programs), ...folders];
 if (process.platform === "win32") appNames.push(...windowsApps);
+let allowDynamicApps = false;
+const dynamicApps = new Set();
+function enableDynamicApps(extraNames = []) {
+  allowDynamicApps = true;
+  for (const n of extraNames) {
+    const clean = String(n || "")
+      .trim()
+      .toLowerCase();
+    if (clean) dynamicApps.add(clean);
+  }
+}
+function isSafeDynamicApp(name) {
+  return (
+    allowDynamicApps &&
+    typeof name === "string" &&
+    name !== "__proto__" &&
+    name !== "constructor" &&
+    name !== "prototype" &&
+    !/\.exe$/i.test(name) &&
+    !/\band\s+type\b/i.test(name) &&
+    /^[\p{L}\p{N}][\p{L}\p{N} ._+-]{0,80}$/u.test(name)
+  );
+}
+function isKnownOrDynamicApp(name) {
+  return (
+    appNames.includes(name) || dynamicApps.has(name) || isSafeDynamicApp(name)
+  );
+}
 // Names models often use for the same programs.
 const aliases = {
   safari: "browser",
@@ -125,8 +153,11 @@ function normalizeShortcut(value) {
 // Workflows also accept these prefixes but their values are case-sensitive.
 function withoutCommandPrefix(input) {
   return input
-    .replace(/^(?:hey,?\s+)?open\s*sky,?\s+/i, "")
-    .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
+    .replace(
+      /^(?:(?:hey|ok(?:ay)?),?\s+)?(?:open\s*sky|r\.?\s*e\.?\s*m\.?|rem|ram|naru|sasu|ita|hina|kaka|saku),?\s+/i,
+      "",
+    )
+    .replace(/^(?:please,?\s+)?(?:can|could|would)\s+you\s+/i, "")
     .replace(/^please,?\s+/i, "");
 }
 function spoken(input) {
@@ -152,17 +183,23 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
-  // "Open up Safari", "open the calculator app" and "open my pictures folder".
+  // "Open up Safari", "open the calculator app", "launch Chrome", and "open my pictures folder".
   const open =
-    /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: (app|folder))?$/.exec(text);
+    /^(open|launch|start) (?:up )?(?:(?:my|the) )?([\p{L}\p{N} ._+-]+?)(?: (app|folder))?$/u.exec(
+      text,
+    );
   if (open) {
-    const name = appName(open[1]);
-    const kind = open[2];
+    const verb = open[1];
+    const name = appName(open[2]);
+    const kind = open[3];
+    const explicitlyKnown =
+      Object.hasOwn(programs, name) ||
+      (platform === "win32" &&
+        (windowsApps.includes(name) || dynamicApps.has(name)));
     if (
       (kind !== "app" && folders.includes(name)) ||
       (kind !== "folder" &&
-        (Object.hasOwn(programs, name) ||
-          (platform === "win32" && windowsApps.includes(name))))
+        (explicitlyKnown || (verb === "open" && isSafeDynamicApp(name))))
     )
       return { action: "open", text: name };
   }
@@ -290,7 +327,7 @@ function validate(steps) {
       throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
+      if (!isKnownOrDynamicApp(name)) throw Error("Unsupported app");
       s.text = name;
     }
     if (a === "press") {
@@ -334,4 +371,5 @@ module.exports = {
   validate,
   tool,
   maxSteps,
+  enableDynamicApps,
 };

@@ -2,6 +2,69 @@ const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
 const reviewModes = ["all", "clicks", "never"];
+const characterThemes = {
+  normal: { name: "REM", label: "Normal · Black & White" },
+  naruto: { name: "Naru", label: "Naruto · Orange" },
+  sasuke: { name: "Sasu", label: "Sasuke · Black" },
+  itachi: { name: "Ita", label: "Itachi · Red" },
+  hinata: { name: "Hina", label: "Hinata · Blue" },
+  kakashi: { name: "Kaka", label: "Kakashi · Silver" },
+  sakura: { name: "Saku", label: "Sakura · Pink" },
+};
+const legacyThemes = {
+  bw: "normal",
+  monochrome: "normal",
+  rem: "normal",
+  sharingan: "itachi",
+  rasengan: "hinata",
+  sage: "naruto",
+};
+function normalizeTheme(value) {
+  const key = String(value || "")
+    .trim()
+    .toLowerCase();
+  const mapped = legacyThemes[key] || key;
+  return Object.hasOwn(characterThemes, mapped) ? mapped : "itachi";
+}
+const themes = Object.keys(characterThemes);
+const animationLevels = ["high", "subtle", "reduced"];
+const appearanceDefaults = {
+  bgBrightness: 140,
+  bgSaturation: 170,
+  bgContrast: 115,
+  customAccent: "",
+};
+function clampStep(value, min, max, fallback) {
+  if (value === null || value === undefined || value === "") return fallback;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+function normalizeAppearance(raw = {}) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const hex = String(source.customAccent || "").trim();
+  return {
+    bgBrightness: clampStep(
+      source.bgBrightness,
+      80,
+      200,
+      appearanceDefaults.bgBrightness,
+    ),
+    bgSaturation: clampStep(
+      source.bgSaturation,
+      80,
+      240,
+      appearanceDefaults.bgSaturation,
+    ),
+    bgContrast: clampStep(
+      source.bgContrast,
+      90,
+      150,
+      appearanceDefaults.bgContrast,
+    ),
+    customAccent: /^#[0-9a-f]{6}$/i.test(hex) ? hex.toLowerCase() : "",
+  };
+}
 const names = {
   api: "OpenAI",
   vercel: "Vercel AI Gateway",
@@ -177,6 +240,14 @@ function saveConfig(config, prefs, storage, env = process.env) {
     preferences: prefs.preferences.slice(0, 3000),
     onboarded: true,
     autoListen: !!prefs.autoListen,
+    stayOn:
+      prefs.stayOn !== undefined ? !!prefs.stayOn : config.stayOn !== false,
+    theme: normalizeTheme(prefs.theme ?? config.theme),
+    animations: animationLevels.includes(prefs.animations)
+      ? prefs.animations
+      : animationLevels.includes(config.animations)
+        ? config.animations
+        : "high",
   };
   if (connectionChanged) next.reviewMode = "all";
   if (id === "custom") {
@@ -286,4 +357,10 @@ module.exports = {
   liveModels,
   defaults,
   reviewModes,
+  themes,
+  characterThemes,
+  normalizeTheme,
+  animationLevels,
+  appearanceDefaults,
+  normalizeAppearance,
 };
