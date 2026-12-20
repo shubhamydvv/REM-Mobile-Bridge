@@ -38,7 +38,9 @@ async function api(path, options = {}) {
     sessionToken = "";
     localStorage.removeItem("rem_session");
     showLock();
-    throw Error(data.error || "Session expired. Enter PIN again.");
+    const err = Error(data.error || "Session expired. Enter PIN again.");
+    err.auth = true;
+    throw err;
   }
   if (!res.ok) throw Error(data.error || "Request failed.");
   return data;
@@ -152,6 +154,7 @@ function connectWs() {
 }
 
 async function completePair(payload) {
+  stopBootRetry();
   $("pairError").hidden = true;
   const res = await fetch("/api/pair", {
     method: "POST",
@@ -301,6 +304,34 @@ if (!SpeechRec) {
   };
 }
 
+let bootRetryTimer = null;
+
+function stopBootRetry() {
+  if (bootRetryTimer) {
+    clearTimeout(bootRetryTimer);
+    bootRetryTimer = null;
+  }
+}
+
+async function bootSession() {
+  stopBootRetry();
+  try {
+    const s = await api("/api/status");
+    renderStatus(s);
+    connectWs();
+  } catch (err) {
+    if (!err?.auth && sessionToken) {
+      showLock(err?.message || "Reconnecting to REM laptop bridge…");
+      $("connStatus").textContent = "Reconnecting…";
+      bootRetryTimer = setTimeout(() => {
+        if ($("deckView").hidden && sessionToken) bootSession();
+      }, 2500);
+      return;
+    }
+    showLock();
+  }
+}
+
 (async () => {
   const pairSource = `${location.hash || ""} ${location.search || ""}`;
   const m = /pair=([a-f0-9]+)/i.exec(pairSource);
@@ -314,11 +345,5 @@ if (!SpeechRec) {
       return;
     }
   }
-  try {
-    const s = await api("/api/status");
-    renderStatus(s);
-    connectWs();
-  } catch {
-    showLock();
-  }
+  await bootSession();
 })();

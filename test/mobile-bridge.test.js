@@ -20,6 +20,7 @@ const {
   resolveTunnelSpec,
   loadWorkerRelayConfig,
   networkSnapshot,
+  createTunnelWatchdog,
 } = require("../app/bridge-daemon");
 const { pingBridge } = require("../app/mobile-client");
 
@@ -348,4 +349,53 @@ test("createBridgeServer serves PWA, protects endpoints, pairs with PIN/QR, and 
     await bridge.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("createTunnelWatchdog recycles stale tunnels after two failures or a sleep jump", async () => {
+  let clock = 100_000;
+  let healthy = true;
+  let restarted = 0;
+
+  const wd = createTunnelWatchdog({
+    probeTunnel: async () => healthy,
+    restartTunnel: () => {
+      restarted += 1;
+      wd.markLive(clock);
+    },
+    now: () => clock,
+    graceMs: 20_000,
+    sleepJumpMs: 90_000,
+  });
+
+  wd.markLive(clock);
+
+  // Within grace window: failed probes must not trigger early restart.
+  healthy = false;
+  clock += 10_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "grace");
+  assert.equal(restarted, 0);
+
+  // Single transient failure past grace window resets when next probe passes.
+  clock += 15_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "warn");
+  assert.equal(restarted, 0);
+
+  healthy = true;
+  clock += 30_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "ok");
+  assert.equal(restarted, 0);
+
+  // Two consecutive failures past grace window trigger restart.
+  healthy = false;
+  clock += 30_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "warn");
+  clock += 30_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "restarted");
+  assert.equal(restarted, 1);
+
+  // Laptop sleep/wake jump recycles immediately on a single failed probe.
+  healthy = false;
+  clock += 120_000;
+  assert.equal(await wd.tick("https://example.trycloudflare.com"), "restarted");
+  assert.equal(restarted, 2);
 });

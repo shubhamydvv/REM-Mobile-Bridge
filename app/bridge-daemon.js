@@ -292,6 +292,89 @@ function pushWorkerRelay(relay, quickUrl) {
   });
 }
 
+function probeTunnelHealth(baseUrl, timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    let target;
+    try {
+      target = new URL("/health", baseUrl);
+    } catch {
+      return resolve(false);
+    }
+    const req = https.get(
+      {
+        hostname: target.hostname,
+        port: target.port || 443,
+        path: target.pathname,
+        timeout: timeoutMs,
+      },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode === 200);
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
+    });
+    req.on("error", () => resolve(false));
+  });
+}
+
+function createTunnelWatchdog({
+  probeTunnel = probeTunnelHealth,
+  restartTunnel,
+  appendLog = () => {},
+  now = () => Date.now(),
+  graceMs = 20_000,
+  sleepJumpMs = 90_000,
+} = {}) {
+  let liveAt = 0;
+  let lastTickAt = now();
+  let failCount = 0;
+
+  return {
+    markLive(ts = now()) {
+      liveAt = ts;
+      lastTickAt = ts;
+      failCount = 0;
+    },
+    reset(ts = now()) {
+      liveAt = 0;
+      lastTickAt = ts;
+      failCount = 0;
+    },
+    async tick(url) {
+      if (!url) return "idle";
+      const ts = now();
+      const sleepJump = ts - lastTickAt > sleepJumpMs;
+      lastTickAt = ts;
+
+      if (!sleepJump && (!liveAt || ts - liveAt < graceMs)) {
+        return "grace";
+      }
+
+      const healthy = await probeTunnel(url).catch(() => false);
+      if (healthy) {
+        failCount = 0;
+        return "ok";
+      }
+
+      failCount += 1;
+      if (sleepJump || failCount >= 2) {
+        failCount = 0;
+        appendLog(
+          sleepJump
+            ? "Tunnel health check failed after wake; recycling cloudflared"
+            : "Tunnel health check failed consecutively; recycling cloudflared",
+        );
+        restartTunnel?.();
+        return "restarted";
+      }
+      return "warn";
+    },
+  };
+}
+
 function networkSnapshot(port) {
   const ifaces = os.networkInterfaces();
   let lanIp = "";
@@ -321,7 +404,10 @@ function networkSnapshot(port) {
   };
 }
 
-function startBridgeDaemon({ userData = defaultUserData() } = {}) {
+function startBridgeDaemon({
+  userData = defaultUserData(),
+  probeTunnel = probeTunnelHealth,
+} = {}) {
   const configPath = path.join(userData, "bridge.json");
   const pidPath = path.join(userData, "bridge.pid");
   const logPath = path.join(userData, "bridge-daemon.log");
@@ -341,7 +427,9 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
   let tunnelTimer = null;
   let currentQuickUrl = "";
   let syncedRelayForUrl = "";
+  let activeNamedUrl = "";
   let closing = false;
+  let watchdog = null;
 
   const bridge = createBridgeServer({
     configPath,
@@ -441,6 +529,8 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
           tunnelProc === proc &&
           bridge.getState().tunnelUrl !== spec.fixedUrl
         ) {
+          activeNamedUrl = spec.fixedUrl;
+          watchdog?.markLive();
           bridge.updateState({ tunnelUrl: spec.fixedUrl, tunnelFixed: true });
           appendLog("Fixed tunnel live: " + spec.fixedUrl);
         }
@@ -450,6 +540,7 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
       if (url && tunnelProc === proc) {
         currentQuickUrl = url;
         syncedRelayForUrl = "";
+        watchdog?.markLive();
         const relay = loadWorkerRelayConfig({ userData });
         if (relay) {
           bridge.updateState({ tunnelUrl: relay.url, tunnelFixed: true });
@@ -471,6 +562,10 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
     proc.on("exit", (code) => {
       if (tunnelProc === proc) {
         tunnelProc = null;
+        currentQuickUrl = "";
+        syncedRelayForUrl = "";
+        activeNamedUrl = "";
+        watchdog?.reset();
         bridge.updateState({ tunnelUrl: "", tunnelFixed: false });
         appendLog("cloudflared exited: " + code);
         if (!closing) {
@@ -482,9 +577,19 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
   }
 
   function restartTunnel() {
+    currentQuickUrl = "";
+    syncedRelayForUrl = "";
+    activeNamedUrl = "";
+    watchdog?.reset();
     bridge.updateState({ tunnelUrl: "", tunnelFixed: false });
     startTunnel();
   }
+
+  watchdog = createTunnelWatchdog({
+    probeTunnel,
+    restartTunnel,
+    appendLog,
+  });
 
   return {
     bridge,
@@ -497,6 +602,10 @@ function startBridgeDaemon({ userData = defaultUserData() } = {}) {
         if (relay && currentQuickUrl && syncedRelayForUrl !== currentQuickUrl) {
           const ok = await pushWorkerRelay(relay, currentQuickUrl);
           if (ok) syncedRelayForUrl = currentQuickUrl;
+        }
+        const probeTarget = activeNamedUrl || currentQuickUrl;
+        if (tunnelProc && probeTarget) {
+          await watchdog.tick(probeTarget);
         }
         const relayPatch =
           relay && currentQuickUrl
@@ -552,4 +661,6 @@ module.exports = {
   resolveTunnelSpec,
   loadWorkerRelayConfig,
   networkSnapshot,
+  probeTunnelHealth,
+  createTunnelWatchdog,
 };
